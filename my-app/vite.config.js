@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { spawn } from 'node:child_process'
+import { copyFileSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 // `npm run dev` bilan birga json-server'ni (port 3001) avtomatik ishga tushiradi,
 // shunda buyurtma berishda "server ishlamayapti" xatosi chiqmaydi.
@@ -22,6 +24,12 @@ function jsonServerPlugin() {
     name: 'avion-json-server',
     apply: 'serve',
     configureServer(server) {
+      const dbPath = resolve('db.json')
+      const examplePath = resolve('db.example.json')
+      if (!existsSync(dbPath) && existsSync(examplePath)) {
+        copyFileSync(examplePath, dbPath)
+      }
+
       child = spawn(
         process.execPath,
         ['node_modules/json-server/lib/cli/bin.js', '--watch', 'db.json', '--port', '3001'],
