@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/index.jsx';
 import { formatMinutes } from '../lib/text.js';
 
 function Card({ label, value, hint }) {
@@ -11,17 +12,31 @@ function Card({ label, value, hint }) {
 }
 
 export default function StatsGrid({ stats }) {
+  const { t } = useI18n();
+
   return (
-    <section className="stats-grid" aria-label="Matn statistikasi">
-      <Card label="So\u2019z" value={stats.words} hint={`${stats.uniqueWords} xil`} />
-      <Card label="Belgi" value={stats.chars} hint={`${stats.charsNoSpace} bo\u2019sh joysiz`} />
-      <Card label="Gap" value={stats.sentences} hint={`${stats.paragraphs} abzats`} />
+    <section className="stats-grid" aria-label={t('stats.words')}>
       <Card
-        label="O\u2019qish"
-        value={formatMinutes(stats.readingMinutes)}
-        hint={`So\u2019zlash: ${formatMinutes(stats.speakingMinutes)}`}
+        label={t('stats.words')}
+        value={stats.words}
+        hint={t('stats.unique', { count: stats.uniqueWords })}
       />
-      <Card label="O\u2019rtacha so\u2019z" value={stats.avgWord} hint="belgi hisobida" />
+      <Card
+        label={t('stats.chars')}
+        value={stats.chars}
+        hint={t('stats.charsNoSpace', { count: stats.charsNoSpace })}
+      />
+      <Card
+        label={t('stats.sentences')}
+        value={stats.sentences}
+        hint={t('stats.paragraphs', { count: stats.paragraphs })}
+      />
+      <Card
+        label={t('stats.reading')}
+        value={formatMinutes(stats.readingMinutes, t)}
+        hint={t('stats.speaking', { value: formatMinutes(stats.speakingMinutes, t) })}
+      />
+      <Card label={t('stats.avgWord')} value={stats.avgWord} hint={t('stats.avgWordHint')} />
     </section>
   );
 }

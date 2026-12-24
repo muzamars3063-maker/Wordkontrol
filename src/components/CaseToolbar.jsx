@@ -1,10 +1,13 @@
+import { useI18n } from '../i18n/index.jsx';
+
 export default function CaseToolbar({ onChangeCase, onCopy, copied }) {
+  const { t } = useI18n();
   const actions = [
-    { id: 'upper', label: 'KATTA' },
-    { id: 'lower', label: 'kichik' },
-    { id: 'sentence', label: 'Gap uslubi' },
-    { id: 'title', label: 'Sarlavha' },
-    { id: 'trim', label: 'Tozalash' },
+    { id: 'upper', label: t('toolbar.upper') },
+    { id: 'lower', label: t('toolbar.lower') },
+    { id: 'sentence', label: t('toolbar.sentence') },
+    { id: 'title', label: t('toolbar.title') },
+    { id: 'trim', label: t('toolbar.trim') },
   ];
 
   return (
@@ -20,7 +23,7 @@ export default function CaseToolbar({ onChangeCase, onCopy, copied }) {
         </button>
       ))}
       <button type="button" className="chip-button accent" onClick={onCopy}>
-        {copied ? 'Nusxalandi' : 'Nusxalash'}
+        {copied ? t('toolbar.copied') : t('toolbar.copy')}
       </button>
     </div>
   );

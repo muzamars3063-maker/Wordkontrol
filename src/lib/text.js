@@ -76,8 +76,9 @@ export function findIssues(text) {
     issues.push({
       id: 'spaces',
       level: 'warn',
-      title: 'Ortiqcha bo\u2019sh joy',
-      detail: `${doubleSpaces} joyda ikki yoki undan ko\u2019p bo\u2019sh joy bor.`,
+      titleKey: 'issues.spaces.title',
+      detailKey: 'issues.spaces.detail',
+      params: { count: doubleSpaces },
       fix: 'spaces',
     });
   }
@@ -87,8 +88,9 @@ export function findIssues(text) {
     issues.push({
       id: 'punct',
       level: 'warn',
-      title: 'Tinish belgisidan oldin bo\u2019sh joy',
-      detail: `${spaceBeforePunct} joyda nuqta yoki verguldan oldin bo\u2019sh joy qolgan.`,
+      titleKey: 'issues.punct.title',
+      detailKey: 'issues.punct.detail',
+      params: { count: spaceBeforePunct },
       fix: 'punct',
     });
   }
@@ -98,8 +100,9 @@ export function findIssues(text) {
     issues.push({
       id: 'repeat',
       level: 'error',
-      title: 'Takrorlangan so\u2019z',
-      detail: [...new Set(repeated.map((item) => item.toLowerCase()))].join(', '),
+      titleKey: 'issues.repeat.title',
+      detailKey: 'issues.repeat.detail',
+      params: { words: [...new Set(repeated.map((item) => item.toLowerCase()))].join(', ') },
       fix: 'repeat',
     });
   }
@@ -110,8 +113,9 @@ export function findIssues(text) {
     issues.push({
       id: 'filler',
       level: 'info',
-      title: 'To\u2019ldiruvchi so\u2019zlar',
-      detail: filler.join(', '),
+      titleKey: 'issues.filler.title',
+      detailKey: 'issues.filler.detail',
+      params: { words: filler.join(', ') },
     });
   }
 
@@ -120,8 +124,9 @@ export function findIssues(text) {
     issues.push({
       id: 'banned',
       level: 'info',
-      title: 'Noaniq so\u2019zlar',
-      detail: banned.join(', '),
+      titleKey: 'issues.banned.title',
+      detailKey: 'issues.banned.detail',
+      params: { words: banned.join(', ') },
     });
   }
 
@@ -132,8 +137,9 @@ export function findIssues(text) {
     issues.push({
       id: 'long',
       level: 'warn',
-      title: 'Uzun gaplar',
-      detail: `${longSentences} gap 25 so\u2019zdan uzun.`,
+      titleKey: 'issues.long.title',
+      detailKey: 'issues.long.detail',
+      params: { count: longSentences },
     });
   }
 
@@ -143,8 +149,8 @@ export function findIssues(text) {
     issues.push({
       id: 'alphabet',
       level: 'info',
-      title: 'Aralash alifbo',
-      detail: 'Matnda lotin va kirill harflari birga ishlatilgan.',
+      titleKey: 'issues.alphabet.title',
+      detailKey: 'issues.alphabet.detail',
     });
   }
 
@@ -197,8 +203,8 @@ export function applyCase(text, action) {
   }
 }
 
-export function formatMinutes(minutes) {
-  if (!minutes) return '0 daq';
-  if (minutes < 1) return '1 daqiqadan kam';
-  return `${Math.round(minutes)} daq`;
+export function formatMinutes(minutes, t) {
+  if (!minutes) return t ? t('time.zero') : '0 daq';
+  if (minutes < 1) return t ? t('time.lessMinute') : '1 daqiqadan kam';
+  return t ? t('time.minutes', { count: Math.round(minutes) }) : `${Math.round(minutes)} daq`;
 }

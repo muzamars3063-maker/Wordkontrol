@@ -7,6 +7,12 @@
   gap: 22px;
 }
 
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 .header {
   display: flex;
   align-items: center;

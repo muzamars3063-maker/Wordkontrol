@@ -1,9 +1,13 @@
+import { useI18n } from '../i18n/index.jsx';
+
 export default function TopWords({ words }) {
+  const { t } = useI18n();
+
   if (words.length === 0) {
     return (
       <section className="panel">
-        <h2>Takror so\u2019zlar</h2>
-        <p className="empty-state">Takrorlangan so\u2019z yo\u2019q.</p>
+        <h2>{t('words.title')}</h2>
+        <p className="empty-state">{t('words.empty')}</p>
       </section>
     );
   }
@@ -12,7 +16,7 @@ export default function TopWords({ words }) {
 
   return (
     <section className="panel">
-      <h2>Takror so\u2019zlar</h2>
+      <h2>{t('words.title')}</h2>
       <ul className="word-list">
         {words.map((item) => (
           <li key={item.word}>
