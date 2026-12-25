@@ -1,35 +1,54 @@
-# Wordkontrol
+# birga
 
-Matnni tekshirish uchun React + Vite ilovasi. Muzaffar jamoasi uchun.
+Kafedra jamoalari uchun ish boshqaruv paneli: landing sahifa va admin panel. Muzaffar jamoasi uchun.
 
-## Nima qiladi
+Loyiha avvalgi Wordkontrol matn tekshiruvchi ilovasi o'rniga qo'yildi (Git tarixida saqlanadi).
 
-- So'z, belgi, gap va abzats sanagichi
-- O'qish va so'zlash vaqtini hisoblash
-- Takrorlangan so'zlar va xatolarni topish, bir tugma bilan tuzatish
-- Registr almashtirish: KATTA, kichik, gap uslubi, sarlavha, tozalash
-- Matnni nusxalash va `.txt` fayl qilib yuklab olish
-- Tarix: matn versiyalari brauzerda (`localStorage`) saqlanadi
-- Yorug' va qorong'i rejim
-- 3 til: o'zbekcha, inglizcha, ruscha
-- Tariflar sahifasi (4 ta reja, oylik/yillik hisob)
+## Nima tayyor (Muzaffar — timlid qismi)
 
-## Sahifalar
+- Landing karkasi: yuqori menyu, bosh qism, "Kompaniya ochish" tugmasi, pastki qism
+- Telefonda pastda turadigan menyu
+- Kompaniya ochish formasi: nomi, sohasi, direktor ismi, email, parol
+- Kirish: email va parol, "QR bilan" tugmasi (QR kirish — Ibrohim bo'limi)
+- Parolni tiklash: emailga havola yuborish
+- Rollar va himoya: har rol faqat o'z sahifasini ko'radi
+- Firebase xavfsizlik qoidalari (`firestore.rules`): ruxsatsiz yozish yopilgan
+- Admin panel karkasi: 8 bo'limli menyu
+- Admin "Umumiy holat": kompaniyalar, odamlar, vazifalar soni va oylik tushum
 
-| Yo'l | Sahifa |
-| --- | --- |
-| `/` | Matn tekshiruvi |
-| `/tariflar` | Tariflar |
-| `/jamoa` | Team lead haqida |
-| `*` | 404 sahifa |
+## Rollar va marshrutlar
+
+| Rol | Bosh sahifa | Kim ko'radi |
+| --- | --- | --- |
+| `admin` | `/admin` | Admin panelning barcha bo'limlari |
+| `direktor` | `/panel` | Faqat direktor paneli |
+| `xodim` | `/ish` | Faqat xodim sahifasi |
+
+Ochiq sahifalar: `/` (landing), `/kirish`, `/kompaniya-ochish`, `/parolni-tiklash`, `/kirish/qr`.
+
+Boshqa rol sahifasiga kirishga urinish o'z bosh sahifasiga qaytaradi. Kirmagan odam `/kirish` ga tushadi.
+
+## Jamoa va bo'limlar
+
+| Kim | Landing bloki | Admin panel bo'limi |
+| --- | --- | --- |
+| **Muzaffar, timlid** | Yuqori menyu, bosh qism, pastki qism | Umumiy holat |
+| Muhammadsoli | Qanday ishlaydi | Shablonlar |
+| Azizbek | Muammo va yechim | Barcha vazifalar |
+| Asadbek | Kimlar uchun | Ish vaqtlari |
+| Ibrohim | Telefonda | Foydalanuvchilar |
+| Mubina | Tariflar | Kompaniyalar va to'lovlar |
+| Kamronbek | Savol-javob | Ball qoidalari |
+| Ismatilla | Jamoa | E'lonlar va jurnal |
+
+Hali tayyor bo'lmagan blok va bo'limlar joyida "Tez orada" kartasi turadi. Har bir a'zo o'z JSX faylini qo'shib, shu joyni almashtiradi.
 
 ## Texnologiyalar
 
 - React 18 + Vite 5
-- React Router (marshrutlash)
-- Tailwind CSS (yangi sahifalar uslublari)
-- Firebase (`src/firebase/config.js`, ixtiyoriy)
-- I18n: `src/i18n/` (uz, en, ru)
+- React Router
+- Tailwind CSS
+- Firebase Auth + Firestore (ixtiyoriy; sozlanmasa demo rejim ishlaydi)
 
 ## Ishga tushirish
 
@@ -40,20 +59,35 @@ npm run build    # production build -> dist/
 npm run preview  # build natijasini ko'rish
 ```
 
-## Muhit o'zgaruvchilari
+## Demo rejim
 
-Firebase ishlatish uchun `.env.example` ni `.env` qilib nusxalab, qiymatlarni to'ldiring:
+`VITE_FIREBASE_*` qiymatlari berilmasa ilova demo rejimda ishlaydi. Ma'lumotlar brauzerda (`localStorage`) saqlanadi.
 
+Demo hisoblar:
+
+| Rol | Email | Parol |
+| --- | --- | --- |
+| Admin | `admin@birga.uz` | `admin123` |
+| Direktor | `direktor@demo.uz` | `demo123` |
+| Xodim | `xodim@demo.uz` | `demo123` |
+
+## Firebase
+
+1. `.env.example` ni `.env` qilib nusxalab, qiymatlarni to'ldiring.
+2. Firestore'da `companies`, `users`, `tasks` kolleksiyalari ishlatiladi.
+3. Xavfsizlik qoidalarini yuklang:
+
+```bash
+firebase deploy --only firestore:rules
 ```
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-VITE_FIREBASE_STORAGE_BUCKET=
-VITE_FIREBASE_MESSAGING_SENDER_ID=
-VITE_FIREBASE_APP_ID=
-```
 
-Qiymatlar bo'lmasa ilova Firebase'siz ishlaydi.
+Maxfiy qiymatlarni kodga yozmang; `.env` fayli `.gitignore` da.
+
+## Obuna qoidasi
+
+- Bepul: 5 kishigacha, 0 so'm
+- Pro: har xodimga oyiga 15 000 so'm
+- To'lov himoyada sinov rejimida: haqiqiy pul olinmaydi
 
 ## Deploy
 
@@ -63,18 +97,22 @@ Loyiha Vercel uchun tayyor (`vercel.json`). SPA marshrutlari `index.html` ga yo'
 
 ```
 src/
-  main.jsx            kirish nuqtasi (BrowserRouter, I18nProvider)
-  App.jsx             marshrutlar
-  App.css             komponent uslublari
-  index.css           Tailwind direktivalari, global uslublar va mavzular
-  components/         Layout, Header, StatsGrid, Editor, CaseToolbar,
-                      IssueList, TopWords, HistoryPanel, Progress
-  pages/              TextChecker, Tariffs, Team, NotFound
-  hooks/              useLocalStorage
-  lib/text.js         statistika, xato qidirish, tuzatish
-  data/tariff.js      tarif rejalari
-  i18n/               uz, en, ru lug'atlari va I18nProvider
-  firebase/config.js  Firebase ulanishi
+  main.jsx                  kirish nuqtasi (BrowserRouter, AuthProvider)
+  App.jsx                   marshrutlar
+  index.css                 Tailwind, rang palitrasi
+  lib/auth.jsx              kirish, kompaniya ochish, rollar, chiqish
+  lib/data.js               umumiy holat ma'lumotlari, narxlar
+  lib/demo.js               demo ma'lumotlar
+  firebase/config.js        Firebase init
+  components/ui.jsx         Brand, Button, Field, SectionShell, PageStub
+  components/RequireRole.jsx rol himoyasi
+  components/AuthShell.jsx  kirish sahifalari karkasi
+  components/landing/       LandingHeader, MobileNav, LandingFooter
+  components/admin/         AdminLayout
+  pages/landing/            Landing
+  pages/auth/               Login, SignupCompany, ForgotPassword
+  pages/admin/              AdminOverview
+  pages/                    StubPage, NotFound
 ```
 
 Loyiha qoidalari: [`AGENTS.md`](AGENTS.md).

@@ -1,0 +1,107 @@
+rules_version = '2';
+
+// birga — Firestore xavfsizlik qoidalari.
+// Har rol faqat o'z ma'lumotini o'qiydi va yozadi.
+// Ruxsatsiz yozish server tomonda ham shu qoidalar bilan yopiladi.
+//
+// Rollar (users/{uid}.role):
+//   admin    — platforma admini, hamma narsani ko'radi va boshqaradi
+//   direktor — kompaniya egasi, faqat o'z kompaniyasi ma'lumotlari
+//   xodim    — faqat o'z kompaniyasi vazifalarini ko'radi va o'z statusini yangilaydi
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && myProfile().role == 'admin';
+    }
+
+    function isDirectorOf(companyId) {
+      return signedIn()
+        && myProfile().role == 'direktor'
+        && myProfile().companyId == companyId;
+    }
+
+    function isMemberOf(companyId) {
+      return signedIn() && myProfile().companyId == companyId;
+    }
+
+    // Foydalanuvchilar profili.
+    match /users/{uid} {
+      allow read: if signedIn()
+        && (
+          request.auth.uid == uid
+          || isAdmin()
+          || isDirectorOf(resource.data.companyId)
+        );
+
+      // Ro'yxatdan o'tishda odam faqat o'ziga 'direktor' rolini yarata oladi.
+      // 'admin' rolini bu yerdan berib bo'lmaydi.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'direktor'
+        && request.resource.data.companyId is string;
+
+      // Rolni va kompaniyani o'zgartira olmaydi (faqat admin o'zgartira oladi).
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.companyId == resource.data.companyId
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // Kompaniyalar.
+    match /companies/{companyId} {
+      allow read: if isAdmin() || (signedIn() && isMemberOf(companyId));
+
+      // Kompaniya ochish: egasi o'zi bo'lishi va tarif faqat 'free' bo'lishi kerak.
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.plan == 'free';
+
+      // Direktor faqat nom, soha va direktor ismini tahrirlaydi.
+      // Tarif (plan) va to'lov maydonlarini faqat admin o'zgartiradi.
+      allow update: if isAdmin()
+        || (
+          isDirectorOf(companyId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'industry', 'directorName'])
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // Vazifalar.
+    match /tasks/{taskId} {
+      allow read: if isAdmin()
+        || (signedIn() && isMemberOf(resource.data.companyId));
+
+      allow create: if isAdmin()
+        || (signedIn() && isDirectorOf(request.resource.data.companyId));
+
+      allow update: if isAdmin()
+        || (signedIn() && isDirectorOf(resource.data.companyId))
+        || (
+          signedIn()
+          && isMemberOf(resource.data.companyId)
+          && resource.data.assigneeUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        );
+
+      allow delete: if isAdmin()
+        || (signedIn() && isDirectorOf(resource.data.companyId));
+    }
+  }
+}
