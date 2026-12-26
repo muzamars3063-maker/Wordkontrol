@@ -61,11 +61,15 @@ export function SelectField({ id, label, options, ...props }) {
         {label}
       </label>
       <select id={id} {...props} className={`${INPUT_CLASS} border-[var(--border)]`}>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
+        {options.map((option) => {
+          const value = typeof option === 'string' ? option : option.value;
+          const label = typeof option === 'string' ? option : option.label;
+          return (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          );
+        })}
       </select>
     </div>
   );

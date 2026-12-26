@@ -31,6 +31,42 @@ export function formatDate(value) {
   return `${day}.${month}.${date.getFullYear()}`;
 }
 
+export function formatDateTime(value) {
+  const date = toDate(value);
+  if (!date) return '—';
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${formatDate(date)} ${hours}:${minutes}`;
+}
+
+// Soniya -> "2 soat 15 daqiqa" yoki "45 daqiqa"
+export function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours > 0) return `${hours} soat ${minutes} daq`;
+  if (minutes > 0) return `${minutes} daqiqa`;
+  return `${total} soniya`;
+}
+
+// Soniya -> "02:14:36" (taymer ko'rinishi)
+export function formatClock(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const hours = String(Math.floor(total / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+  const secs = String(total % 60).padStart(2, '0');
+  return `${hours}:${minutes}:${secs}`;
+}
+
+export function initials(name) {
+  return String(name || '?')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
 // Admin "Umumiy holat" sahifasi uchun ko'rsatkichlar.
 // Firebase sozlangan bo'lsa Firestore'dan, aks holda demo ma'lumotlardan oladi.
 export async function loadOverview() {
