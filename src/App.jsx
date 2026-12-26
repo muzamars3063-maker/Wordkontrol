@@ -7,6 +7,7 @@ import Login from './pages/auth/Login.jsx';
 import SignupCompany from './pages/auth/SignupCompany.jsx';
 import ForgotPassword from './pages/auth/ForgotPassword.jsx';
 import AdminOverview from './pages/admin/AdminOverview.jsx';
+import AdminCompanies from './pages/admin/AdminCompanies.jsx';
 import StubPage from './pages/StubPage.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -50,10 +51,7 @@ export default function App() {
           path="foydalanuvchilar"
           element={<PageStub title="Foydalanuvchilar" owner="Ibrohim" />}
         />
-        <Route
-          path="kompaniyalar"
-          element={<PageStub title="Kompaniyalar va to'lovlar" owner="Mubina" />}
-        />
+        <Route path="kompaniyalar" element={<AdminCompanies />} />
         <Route path="ball-qoidalari" element={<PageStub title="Ball qoidalari" owner="Kamronbek" />} />
         <Route path="elonlar" element={<PageStub title="E'lonlar va jurnal" owner="Ismatilla" />} />
       </Route>

@@ -3,6 +3,7 @@ import LandingHeader from '../../components/landing/LandingHeader.jsx';
 import LandingFooter from '../../components/landing/LandingFooter.jsx';
 import MobileNav from '../../components/landing/MobileNav.jsx';
 import { Brand, SectionShell, buttonClass } from '../../components/ui.jsx';
+import Tariffs from './Tariffs.jsx';
 
 // Landing bloklari. Har bir blokning egasi alohida.
 // Hozircha bu bloklar bo'sh; egalari o'z JSX fayllarini shu joyga qo'shadi.
@@ -11,7 +12,7 @@ const BLOCKS = [
   { id: 'qanday-ishlaydi', eyebrow: 'Qanday ishlaydi', title: 'Uch qadamda ishga tushadi', owner: 'Muhammadsoli' },
   { id: 'kimlar-uchun', eyebrow: 'Kimlar uchun', title: 'Kafedra jamoalari uchun', owner: 'Asadbek' },
   { id: 'telefonda', eyebrow: 'Telefonda', title: 'Telefoningizda ham qulay', owner: 'Ibrohim' },
-  { id: 'tariflar', eyebrow: 'Tariflar', title: 'Obuna va narxlar', owner: 'Mubina' },
+  { id: 'tariflar', eyebrow: 'Tariflar', title: 'Obuna va narxlar', owner: 'Mubina', content: <Tariffs /> },
   { id: 'savol-javob', eyebrow: 'Savol-javob', title: "Ko'p so'raladigan savollar", owner: 'Kamronbek' },
   { id: 'jamoa', eyebrow: 'Jamoa', title: 'Loyiha jamoasi', owner: 'Ismatilla' },
 ];
@@ -100,10 +101,12 @@ export default function Landing() {
           title={block.title}
           owner={block.owner}
         >
-          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] p-8 text-sm leading-relaxed text-[var(--muted)]">
-            Bu blok hozircha bo'sh. Uni{' '}
-            <strong className="text-[var(--text)]">{block.owner}</strong> to'ldiradi.
-          </div>
+          {block.content ?? (
+            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] p-8 text-sm leading-relaxed text-[var(--muted)]">
+              Bu blok hozircha bo'sh. Uni{' '}
+              <strong className="text-[var(--text)]">{block.owner}</strong> to'ldiradi.
+            </div>
+          )}
         </SectionShell>
       ))}
 
