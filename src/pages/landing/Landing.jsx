@@ -4,17 +4,22 @@ import LandingFooter from '../../components/landing/LandingFooter.jsx';
 import MobileNav from '../../components/landing/MobileNav.jsx';
 import { Brand, SectionShell, buttonClass } from '../../components/ui.jsx';
 import Tariffs from './Tariffs.jsx';
+import MuammoYechim from '../../components/landing/sections/MuammoYechim.jsx';
+import QandayIshlaydi from '../../components/landing/sections/QandayIshlaydi.jsx';
+import KimlarUchun from '../../components/landing/sections/KimlarUchun.jsx';
+import Telefonda from '../../components/landing/sections/Telefonda.jsx';
+import SavolJavob from '../../components/landing/sections/SavolJavob.jsx';
+import Jamoa from '../../components/landing/sections/Jamoa.jsx';
 
-// Landing bloklari. Har bir blokning egasi alohida.
-// Hozircha bu bloklar bo'sh; egalari o'z JSX fayllarini shu joyga qo'shadi.
+// Landing bloklari. Har bir blokning egasi alohida komponent yozgan.
 const BLOCKS = [
-  { id: 'muammo-va-yechim', eyebrow: 'Muammo va yechim', title: 'Nima uchun kerak?', owner: 'Azizbek' },
-  { id: 'qanday-ishlaydi', eyebrow: 'Qanday ishlaydi', title: 'Uch qadamda ishga tushadi', owner: 'Muhammadsoli' },
-  { id: 'kimlar-uchun', eyebrow: 'Kimlar uchun', title: 'Kafedra jamoalari uchun', owner: 'Asadbek' },
-  { id: 'telefonda', eyebrow: 'Telefonda', title: 'Telefoningizda ham qulay', owner: 'Ibrohim' },
-  { id: 'tariflar', eyebrow: 'Tariflar', title: 'Obuna va narxlar', owner: 'Mubina', content: <Tariffs /> },
-  { id: 'savol-javob', eyebrow: 'Savol-javob', title: "Ko'p so'raladigan savollar", owner: 'Kamronbek' },
-  { id: 'jamoa', eyebrow: 'Jamoa', title: 'Loyiha jamoasi', owner: 'Ismatilla' },
+  { id: 'muammo-va-yechim', eyebrow: 'Muammo va yechim', title: 'Nima uchun kerak?', owner: 'Azizbek', Content: MuammoYechim },
+  { id: 'qanday-ishlaydi', eyebrow: 'Qanday ishlaydi', title: 'Uch qadamda ishga tushadi', owner: 'Muhammadsoli', Content: QandayIshlaydi },
+  { id: 'kimlar-uchun', eyebrow: 'Kimlar uchun', title: 'Kafedra jamoalari uchun', owner: 'Asadbek', Content: KimlarUchun },
+  { id: 'telefonda', eyebrow: 'Telefonda', title: 'Telefoningizda ham qulay', owner: 'Ibrohim', Content: Telefonda },
+  { id: 'tariflar', eyebrow: 'Tariflar', title: 'Obuna va narxlar', owner: 'Mubina', Content: Tariffs },
+  { id: 'savol-javob', eyebrow: 'Savol-javob', title: "Ko'p so'raladigan savollar", owner: 'Kamronbek', Content: SavolJavob },
+  { id: 'jamoa', eyebrow: 'Jamoa', title: 'Loyiha jamoasi', owner: 'Ismatilla', Content: Jamoa },
 ];
 
 function HeroPreview() {
@@ -93,20 +98,9 @@ export default function Landing() {
       <LandingHeader />
       <Hero />
 
-      {BLOCKS.map((block) => (
-        <SectionShell
-          key={block.id}
-          id={block.id}
-          eyebrow={block.eyebrow}
-          title={block.title}
-          owner={block.owner}
-        >
-          {block.content ?? (
-            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] p-8 text-sm leading-relaxed text-[var(--muted)]">
-              Bu blok hozircha bo'sh. Uni{' '}
-              <strong className="text-[var(--text)]">{block.owner}</strong> to'ldiradi.
-            </div>
-          )}
+      {BLOCKS.map(({ id, eyebrow, title, owner, Content }) => (
+        <SectionShell key={id} id={id} eyebrow={eyebrow} title={title} owner={owner}>
+          <Content />
         </SectionShell>
       ))}
 

@@ -1,14 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { getApps, initializeApp as initializeFirebaseApp } from 'firebase/app';
 import {
-  createUserWithEmailAndPassword,
+  createUserWithEmailAndPassword as createAuthUser,
+  getAuth,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { collection, doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth, db, isFirebaseConfigured } from '../firebase/config.js';
+import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { auth, db, firebaseConfig, isFirebaseConfigured } from '../firebase/config.js';
 import { ensureDemoData, saveDemoData } from './demo.js';
 
 const AuthContext = createContext(null);
@@ -18,9 +20,18 @@ const SESSION_KEY = 'birga:session';
 export const ROLE_HOME = { admin: '/admin', direktor: '/panel', xodim: '/ish' };
 export const ROLE_LABELS = { admin: 'Admin', direktor: 'Direktor', xodim: 'Xodim' };
 
+export const FREE_PEOPLE_LIMIT = 5;
+
 export function homeForRole(role) {
   return ROLE_HOME[role] ?? '/';
 }
+
+function genCode() {
+  const part = () => Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `${part()}-${part()}`;
+}
+
+const BLOCKED_MESSAGE = 'Akkauntingiz bloklangan. Administratorga murojaat qiling.';
 
 const AUTH_ERRORS = {
   'auth/invalid-credential': 'Email yoki parol xato.',
@@ -52,6 +63,8 @@ function demoProfile(user, companies) {
     role: user.role,
     companyId: user.companyId ?? null,
     companyName: company?.name ?? null,
+    jobTitle: user.jobTitle ?? null,
+    blocked: Boolean(user.blocked),
   };
 }
 
@@ -74,7 +87,14 @@ async function loadFirebaseProfile(fbUser) {
     role: data.role ?? 'xodim',
     companyId: data.companyId ?? null,
     companyName,
+    jobTitle: data.jobTitle ?? null,
+    blocked: Boolean(data.blocked),
   };
+}
+
+// Kompaniyadagi odamlar soni: direktor + xodimlar (admin hisobga olinmaydi).
+export function companyPeopleCount(users, companyId) {
+  return users.filter((item) => item.companyId === companyId && item.role !== 'admin').length;
 }
 
 export function AuthProvider({ children }) {
@@ -91,7 +111,7 @@ export function AuthProvider({ children }) {
         }
         try {
           const profile = await loadFirebaseProfile(fbUser);
-          setUser(profile);
+          setUser(profile && !profile.blocked ? profile : null);
         } catch {
           setUser(null);
         } finally {
@@ -109,7 +129,8 @@ export function AuthProvider({ children }) {
       uid = null;
     }
     const sessionUser = uid ? data.users.find((item) => item.uid === uid) : null;
-    setUser(sessionUser ? demoProfile(sessionUser, data.companies) : null);
+    const allowed = sessionUser && !sessionUser.blocked;
+    setUser(allowed ? demoProfile(sessionUser, data.companies) : null);
     setLoading(false);
     return undefined;
   }, []);
@@ -122,6 +143,10 @@ export function AuthProvider({ children }) {
         try {
           const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
           const profile = await loadFirebaseProfile(cred.user);
+          if (profile?.blocked) {
+            await signOut(auth);
+            throw new Error(BLOCKED_MESSAGE);
+          }
           setUser(profile);
           return profile;
         } catch (error) {
@@ -134,11 +159,12 @@ export function AuthProvider({ children }) {
         (item) => item.email.toLowerCase() === cleanEmail && item.password && item.password === password
       );
       if (!found) throw new Error('Email yoki parol xato.');
+      if (found.blocked) throw new Error(BLOCKED_MESSAGE);
 
       try {
         localStorage.setItem(SESSION_KEY, found.uid);
       } catch {
-        // xotiradagi sessiya yetarli emas, lekin holat saqlanadi
+        // xotiradagi sessiya saqlanmasa ham holat o'rnatiladi
       }
       const profile = demoProfile(found, data.companies);
       setUser(profile);
@@ -150,7 +176,7 @@ export function AuthProvider({ children }) {
 
       if (isFirebaseConfigured) {
         try {
-          const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+          const cred = await createAuthUser(auth, cleanEmail, password);
           await updateProfile(cred.user, { displayName: directorName });
           const companyRef = doc(collection(db, 'companies'));
           await setDoc(companyRef, {
@@ -160,6 +186,7 @@ export function AuthProvider({ children }) {
             email: cleanEmail,
             ownerUid: cred.user.uid,
             plan: 'free',
+            subscriptionUntil: null,
             createdAt: new Date().toISOString(),
           });
           await setDoc(doc(db, 'users', cred.user.uid), {
@@ -167,6 +194,7 @@ export function AuthProvider({ children }) {
             email: cleanEmail,
             role: 'direktor',
             companyId: companyRef.id,
+            blocked: false,
             createdAt: new Date().toISOString(),
           });
           const profile = {
@@ -176,6 +204,7 @@ export function AuthProvider({ children }) {
             role: 'direktor',
             companyId: companyRef.id,
             companyName,
+            blocked: false,
           };
           setUser(profile);
           return profile;
@@ -198,7 +227,9 @@ export function AuthProvider({ children }) {
         industry,
         directorName,
         email: cleanEmail,
+        ownerUid: uid,
         plan: 'free',
+        subscriptionUntil: null,
         createdAt: new Date().toISOString().slice(0, 10),
       });
       data.users.push({
@@ -208,6 +239,7 @@ export function AuthProvider({ children }) {
         password,
         role: 'direktor',
         companyId,
+        blocked: false,
       });
       saveDemoData(data);
       try {
@@ -222,7 +254,146 @@ export function AuthProvider({ children }) {
         role: 'direktor',
         companyId,
         companyName,
+        blocked: false,
       };
+      setUser(profile);
+      return profile;
+    }
+
+    // Direktor o'z kompaniyasiga xodim qo'shadi. Tarif cheklovi shu yerda tekshiriladi.
+    async function addEmployee({ name, email, password, jobTitle }) {
+      if (!user || user.role !== 'direktor' || !user.companyId) {
+        throw new Error("Faqat direktor xodim qo'sha oladi.");
+      }
+      const cleanEmail = email.trim().toLowerCase();
+
+      if (isFirebaseConfigured) {
+        const snap = await getDoc(doc(db, 'companies', user.companyId));
+        const company = snap.exists() ? snap.data() : null;
+        const usersSnap = await getDocs(collection(db, 'users'));
+        const people = usersSnap.docs
+          .map((item) => item.data())
+          .filter((item) => item.companyId === user.companyId && item.role !== 'admin').length;
+        if ((company?.plan ?? 'free') === 'free' && people >= FREE_PEOPLE_LIMIT) {
+          throw new Error(
+            `Bepul tarifda ${FREE_PEOPLE_LIMIT} kishigacha. ${FREE_PEOPLE_LIMIT + 1}-xodim uchun Pro tarif kerak.`
+          );
+        }
+        try {
+          const secondaryApp =
+            getApps().find((item) => item.name === 'birga-creator') ??
+            initializeFirebaseApp(firebaseConfig, 'birga-creator');
+          const secondaryAuth = getAuth(secondaryApp);
+          const cred = await createAuthUser(secondaryAuth, cleanEmail, password);
+          await updateProfile(cred.user, { displayName: name });
+          await signOut(secondaryAuth);
+          await setDoc(doc(db, 'users', cred.user.uid), {
+            name,
+            email: cleanEmail,
+            role: 'xodim',
+            companyId: user.companyId,
+            jobTitle: jobTitle || 'Xodim',
+            blocked: false,
+            createdAt: new Date().toISOString(),
+          });
+          return { uid: cred.user.uid, name, email: cleanEmail, role: 'xodim', companyId: user.companyId };
+        } catch (error) {
+          throw new Error(toMessage(error));
+        }
+      }
+
+      const data = ensureDemoData();
+      const company = data.companies.find((item) => item.id === user.companyId);
+      const people = data.users.filter(
+        (item) => item.companyId === user.companyId && item.role !== 'admin'
+      ).length;
+      if ((company?.plan ?? 'free') === 'free' && people >= FREE_PEOPLE_LIMIT) {
+        throw new Error(
+          `Bepul tarifda ${FREE_PEOPLE_LIMIT} kishigacha. ${FREE_PEOPLE_LIMIT + 1}-xodim uchun Pro tarif kerak.`
+        );
+      }
+      if (data.users.some((item) => item.email.toLowerCase() === cleanEmail)) {
+        throw new Error("Bu email allaqachon ro'yxatdan o'tgan.");
+      }
+      const uid = `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+      data.users.push({
+        uid,
+        name,
+        email: cleanEmail,
+        password,
+        role: 'xodim',
+        companyId: user.companyId,
+        jobTitle: jobTitle || 'Xodim',
+        blocked: false,
+        createdAt: new Date().toISOString().slice(0, 10),
+      });
+      saveDemoData(data);
+      return { uid, name, email: cleanEmail, role: 'xodim', companyId: user.companyId };
+    }
+
+    // QR kod orqali parolsiz kirish: taklif kodi + ism yetarli.
+    async function joinByCode(code, name) {
+      const cleanCode = code.trim().toUpperCase();
+      if (!cleanCode) throw new Error('Taklif kodini kiriting.');
+
+      if (isFirebaseConfigured) {
+        const codeSnap = await getDoc(doc(db, 'inviteCodes', cleanCode));
+        if (!codeSnap.exists()) throw new Error("Taklif kodi noto'g'ri yoki eskirgan.");
+        const { companyId } = codeSnap.data();
+        const cleanEmail = `${cleanCode.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36)}@join.birga.uz`;
+        const hiddenPassword = `B1rga-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
+        try {
+          const cred = await createAuthUser(auth, cleanEmail, hiddenPassword);
+          await updateProfile(cred.user, { displayName: name });
+          await setDoc(doc(db, 'users', cred.user.uid), {
+            name,
+            email: cleanEmail,
+            role: 'xodim',
+            companyId,
+            blocked: false,
+            createdAt: new Date().toISOString(),
+          });
+          const profile = await loadFirebaseProfile(cred.user);
+          setUser(profile);
+          return profile;
+        } catch (error) {
+          throw new Error(toMessage(error));
+        }
+      }
+
+      const data = ensureDemoData();
+      const invite = (data.inviteCodes ?? []).find((item) => item.id === cleanCode);
+      if (!invite) throw new Error("Taklif kodi noto'g'ri yoki eskirgan.");
+      const company = data.companies.find((item) => item.id === invite.companyId);
+      if (!company) throw new Error('Kompaniya topilmadi.');
+      if (company.plan === 'free') {
+        const people = data.users.filter(
+          (item) => item.companyId === company.id && item.role !== 'admin'
+        ).length;
+        if (people >= FREE_PEOPLE_LIMIT) {
+          throw new Error('Bu kompaniyada bepul joy tugagan. Direktordan Pro tarifga o\'tishni so\'rang.');
+        }
+      }
+      const uid = `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+      const cleanEmail = `${cleanCode.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36)}@join.birga.uz`;
+      data.users.push({
+        uid,
+        name: name.trim(),
+        email: cleanEmail,
+        password: `B1rga-${Math.random().toString(36).slice(2)}`,
+        role: 'xodim',
+        companyId: company.id,
+        jobTitle: 'Xodim',
+        blocked: false,
+        createdAt: new Date().toISOString().slice(0, 10),
+      });
+      saveDemoData(data);
+      try {
+        localStorage.setItem(SESSION_KEY, uid);
+      } catch {
+        // xatolikni e'tiborsiz qoldiramiz
+      }
+      const profile = demoProfile(data.users.find((item) => item.uid === uid), data.companies);
       setUser(profile);
       return profile;
     }
@@ -246,7 +417,6 @@ export function AuthProvider({ children }) {
       try {
         await sendPasswordResetEmail(auth, cleanEmail);
       } catch (error) {
-        // Email mavjudligini oshkor qilmaymiz: foydalanuvchi topilmasa ham muvaffaqiyat qaytaramiz
         if (error?.code !== 'auth/user-not-found') {
           throw new Error(toMessage(error));
         }
@@ -259,6 +429,8 @@ export function AuthProvider({ children }) {
       firebaseReady: isFirebaseConfigured,
       login,
       signupCompany,
+      addEmployee,
+      joinByCode,
       logout,
       resetPassword,
     };
