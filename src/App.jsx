@@ -1,8 +1,9 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import RequireRole from './components/RequireRole.jsx';
 import CompanyLayout from './components/CompanyLayout.jsx';
 import AdminLayout from './components/admin/AdminLayout.jsx';
-import { MANAGER_ROLES, WORKER_ROLES } from './lib/roles.js';
+import { MANAGER_ROLES, WORKER_ROLES, isManager } from './lib/roles.js';
+import { useAuth } from './lib/auth.jsx';
 import Landing from './pages/landing/Landing.jsx';
 import Login from './pages/auth/Login.jsx';
 import SignupCompany from './pages/auth/SignupCompany.jsx';
@@ -20,7 +21,8 @@ import AdminPointRules from './pages/admin/AdminPointRules.jsx';
 import AdminNews from './pages/admin/AdminNews.jsx';
 import DirectorPanel from './pages/company/DirectorPanel.jsx';
 import BigScreen from './pages/company/BigScreen.jsx';
-import TaskBoard from './pages/company/TaskBoard.jsx';
+import TasksBoard from './pages/tasks/TasksBoard.jsx';
+import TasksList from './pages/tasks/TasksList.jsx';
 import TaskDetail from './pages/company/TaskDetail.jsx';
 import TeamPage from './pages/company/TeamPage.jsx';
 import Rating from './pages/company/Rating.jsx';
@@ -29,6 +31,13 @@ import Subscription from './pages/billing/Subscription.jsx';
 import Goals from './pages/goals/Goals.jsx';
 
 const only = (roles, element) => <RequireRole roles={roles}>{element}</RequireRole>;
+
+// /vazifalar: har rolni o'z doskasiga olib boradi.
+function BoardRedirect() {
+  const { user } = useAuth();
+  const home = user.role === 'admin' ? '/admin/doska' : isManager(user) ? '/panel/doska' : '/ish/doska';
+  return <Navigate to={home} replace />;
+}
 
 // Marshrutlar:
 // - /, /kirish, /kirish/qr, /kompaniya-ochish, /parolni-tiklash: hamma uchun ochiq.
@@ -45,10 +54,14 @@ export default function App() {
       <Route path="/parolni-tiklash" element={<ForgotPassword />} />
       <Route path="/dizayn" element={<DesignSystem />} />
 
+      <Route path="/vazifalar" element={only(['admin', ...MANAGER_ROLES, 'xodim'], <BoardRedirect />)} />
+
       <Route path="/admin" element={only(['admin'], <AdminLayout />)}>
         <Route index element={<AdminOverview />} />
         <Route path="shablonlar" element={<AdminTemplates />} />
         <Route path="vazifalar" element={<AdminTasks />} />
+        <Route path="doska" element={<TasksBoard />} />
+        <Route path="doska/royxat" element={<TasksList />} />
         <Route path="ish-vaqtlari" element={<AdminTime />} />
         <Route path="foydalanuvchilar" element={<AdminUsers />} />
         <Route path="kompaniyalar" element={<AdminCompanies />} />
@@ -60,7 +73,8 @@ export default function App() {
         <Route index element={only(['direktor'], <DirectorPanel />)} />
         <Route path="obuna" element={only(['direktor'], <Subscription />)} />
         <Route path="katta-ekran" element={only(['direktor'], <BigScreen />)} />
-        <Route path="doska" element={<TaskBoard />} />
+        <Route path="doska" element={<TasksBoard />} />
+        <Route path="doska/royxat" element={<TasksList />} />
         <Route path="vazifa/:id" element={<TaskDetail />} />
         <Route path="jamoa" element={<TeamPage />} />
         <Route path="maqsadlar" element={<Goals />} />
@@ -70,7 +84,8 @@ export default function App() {
       <Route path="/ish" element={only(WORKER_ROLES, <CompanyLayout area="ish" />)}>
         <Route index element={<MyDay />} />
         <Route path="vazifa/:id" element={<TaskDetail />} />
-        <Route path="doska" element={only(['xodim'], <TaskBoard />)} />
+        <Route path="doska" element={only(['xodim'], <TasksBoard />)} />
+        <Route path="doska/royxat" element={only(['xodim'], <TasksList />)} />
         <Route path="jamoa" element={only(['xodim'], <TeamPage />)} />
         <Route path="maqsadlar" element={only(['xodim'], <Goals />)} />
         <Route path="reyting" element={only(['xodim'], <Rating />)} />

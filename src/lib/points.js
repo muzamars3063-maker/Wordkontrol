@@ -10,6 +10,7 @@ export const STATUS_LABELS = {
   check: 'Tekshiruvda',
   done: 'Qabul qilindi',
   back: 'Qaytarildi',
+  cancelled: 'Bekor qilindi',
 };
 
 export const STATUS_STYLES = {
@@ -18,6 +19,7 @@ export const STATUS_STYLES = {
   check: 'bg-[var(--warn-soft)] text-[var(--warn)]',
   done: 'bg-[var(--ok-soft)] text-[var(--ok)]',
   back: 'bg-[var(--danger-soft)] text-[var(--danger)]',
+  cancelled: 'bg-[var(--panel-soft)] text-[var(--faint)]',
 };
 
 export const STATUS_BARS = {
@@ -68,7 +70,7 @@ export function rulePoints(rules, id) {
 }
 
 export function isOverdue(task, now = Date.now()) {
-  if (!task?.dueDate || task.status === 'done') return false;
+  if (!task?.dueDate || task.status === 'done' || task.status === 'cancelled') return false;
   // Topshirilgan bo'lsa, topshirilgan vaqt hisobga olinadi: tekshiruv cho'zilsa xodim aybdor emas.
   const moment = task.status === 'check' && task.submittedAt ? Date.parse(task.submittedAt) : now;
   const due = new Date(task.dueDate).getTime();

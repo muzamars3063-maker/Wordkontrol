@@ -10,6 +10,7 @@ const BUTTON_VARIANTS = {
   primary: 'bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-strong)]',
   outline: 'border border-[var(--border)] bg-[var(--panel)] text-[var(--text)] hover:bg-[var(--panel-soft)]',
   soft: 'bg-[var(--accent-soft)] text-[var(--text)] hover:bg-[var(--accent)]',
+  danger: 'bg-[var(--danger)] text-[var(--on-accent)] hover:opacity-90',
   ghost: 'text-[var(--muted)] hover:bg-[var(--panel-soft)] hover:text-[var(--text)]',
 };
 

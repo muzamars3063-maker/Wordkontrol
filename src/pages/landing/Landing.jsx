@@ -5,7 +5,7 @@ import MobileNav from '../../components/landing/MobileNav.jsx';
 import { Avatar, Badge, SectionShell, buttonClass } from '../../components/ui.jsx';
 import Tariffs from './Tariffs.jsx';
 import MuammoYechim from '../../components/landing/sections/MuammoYechim.jsx';
-import QandayIshlaydi from '../../components/landing/sections/QandayIshlaydi.jsx';
+import HowItWorks from '../../components/landing/HowItWorks.jsx';
 import KimlarUchun from '../../components/landing/sections/KimlarUchun.jsx';
 import Telefonda from '../../components/landing/sections/Telefonda.jsx';
 import SavolJavob from '../../components/landing/sections/SavolJavob.jsx';
@@ -14,7 +14,7 @@ import Jamoa from '../../components/landing/sections/Jamoa.jsx';
 // Landing bloklari. Har bir blokning egasi alohida komponent yozgan.
 const BLOCKS = [
   { id: 'muammo-va-yechim', title: 'Nima uchun kerak?', Content: MuammoYechim },
-  { id: 'qanday-ishlaydi', title: "Vazifaning to'rt qadami", Content: QandayIshlaydi },
+  { id: 'qanday-ishlaydi', title: "Vazifaning to'rt qadami", Content: HowItWorks },
   { id: 'kimlar-uchun', title: 'Kichik kompaniyalar uchun', Content: KimlarUchun },
   { id: 'telefonda', title: 'Telefoningizda ham qulay', Content: Telefonda },
   { id: 'tariflar', title: 'Obuna va narxlar', Content: Tariffs },

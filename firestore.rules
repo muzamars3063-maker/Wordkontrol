@@ -154,7 +154,8 @@ service cloud.firestore {
         return get(userPath(d.assigneeUid)).data.companyId == d.companyId;
       }
 
-      allow create: if isManager(request.resource.data.companyId)
+      // Admin shablondan vazifa qo'sha oladi.
+      allow create: if (isAdmin() || isManager(request.resource.data.companyId))
         && request.resource.data.status == 'new'
         && request.resource.data.createdBy == request.auth.uid
         && text(request.resource.data.title, 200)
@@ -171,8 +172,12 @@ service cloud.firestore {
       function reviewer() {
         return isManager(resource.data.companyId) && (!own() || me().role == 'direktor');
       }
-      function starts() {
-        return own() && move(['new', 'back'], 'work') && changed().hasOnly(['status', 'updatedAt']);
+      // Ijrochi yoki rahbar kartani Yangi va Ishda ustunlari orasida suradi.
+      function shifts() {
+        return (own() || isManager(resource.data.companyId))
+          && resource.data.status in ['new', 'work', 'back']
+          && request.resource.data.status in ['new', 'work']
+          && changed().hasOnly(['status', 'updatedAt']);
       }
       function submits() {
         return own() && move(['work'], 'check')
@@ -190,14 +195,23 @@ service cloud.firestore {
           && changed().hasOnly(['status', 'completedAt', 'updatedAt'])
           && existsAfter(/databases/$(database)/documents/pointHistory/$('task-' + taskId));
       }
-      function reassigns() {
+      function cancels() {
+        return isManager(resource.data.companyId)
+          && changed().hasOnly(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'updatedAt'])
+          && ((move(['new', 'work', 'back', 'check'], 'cancelled') && text(request.resource.data.cancelReason, 500))
+            || move(['cancelled'], 'new'));
+      }
+      function edits() {
         return isManager(resource.data.companyId)
           && resource.data.status in ['new', 'work', 'back']
-          && changed().hasOnly(['assigneeUid', 'updatedAt'])
+          && changed().hasOnly(['title', 'description', 'dueDate', 'level', 'points', 'assigneeUid', 'updatedAt'])
+          && text(request.resource.data.title, 200)
+          && request.resource.data.points is number
+          && request.resource.data.points >= 0 && request.resource.data.points <= 1000
           && assigneeInCompany(request.resource.data);
       }
       allow update: if inCompany(resource.data.companyId)
-        && (starts() || submits() || returns() || accepts() || reassigns());
+        && (shifts() || submits() || returns() || accepts() || edits() || cancels());
 
       // Qabul qilingan vazifa o'chirilmaydi: ball tarixi unga bog'langan.
       allow delete: if isAdmin()
