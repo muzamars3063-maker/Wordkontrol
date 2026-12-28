@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getApps, initializeApp as initializeFirebaseApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword as createAuthUser,
@@ -9,27 +9,21 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, writeBatch } from 'firebase/firestore';
 import { auth, db, firebaseConfig, isFirebaseConfigured } from '../firebase/config.js';
 import { ensureDemoData, saveDemoData } from './demo.js';
+import { assertCanAddMember } from './companyState.js';
+import { addMember } from './members.js';
+import { setStoreScope } from './store.js';
+import { ROLE_LABELS, homeForRole } from './roles.js';
+
+export { ROLE_LABELS, homeForRole };
 
 const AuthContext = createContext(null);
 
-const SESSION_KEY = 'birga:session';
-
-export const ROLE_HOME = { admin: '/admin', direktor: '/panel', xodim: '/ish' };
-export const ROLE_LABELS = { admin: 'Admin', direktor: 'Direktor', xodim: 'Xodim' };
+const SESSION_KEY = 'wordkontrol:session';
 
 export const FREE_PEOPLE_LIMIT = 5;
-
-export function homeForRole(role) {
-  return ROLE_HOME[role] ?? '/';
-}
-
-function genCode() {
-  const part = () => Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `${part()}-${part()}`;
-}
 
 const BLOCKED_MESSAGE = 'Akkauntingiz bloklangan. Administratorga murojaat qiling.';
 
@@ -44,6 +38,7 @@ const AUTH_ERRORS = {
   'auth/too-many-requests': "Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring.",
   'auth/network-request-failed': 'Tarmoq xatosi. Internetni tekshiring.',
   'auth/missing-email': 'Emailni kiriting.',
+  'permission-denied': "Ruxsat yo'q yoki kompaniyada joy tugagan.",
 };
 
 function toMessage(error) {
@@ -92,18 +87,25 @@ async function loadFirebaseProfile(fbUser) {
   };
 }
 
-// Kompaniyadagi odamlar soni: direktor + xodimlar (admin hisobga olinmaydi).
+// Kompaniyadagi odamlar soni: direktor, xodimlar va mehmonlar (admin va bloklanganlar kirmaydi).
 export function companyPeopleCount(users, companyId) {
-  return users.filter((item) => item.companyId === companyId && item.role !== 'admin').length;
+  return users.filter((item) => item.companyId === companyId && item.role !== 'admin' && !item.blocked).length;
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUserState] = useState(null);
+  // Ro'yxatdan o'tish paytida profil hali yozilmagan: kuzatuvchi foydalanuvchini chiqarib yubormasin.
+  const signingUp = useRef(false);
+  const setUser = useCallback((profile) => {
+    setStoreScope(profile);
+    setUserState(profile);
+  }, []);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (isFirebaseConfigured) {
       const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+        if (signingUp.current) return;
         if (!fbUser) {
           setUser(null);
           setLoading(false);
@@ -133,7 +135,7 @@ export function AuthProvider({ children }) {
     setUser(allowed ? demoProfile(sessionUser, data.companies) : null);
     setLoading(false);
     return undefined;
-  }, []);
+  }, [setUser]);
 
   const value = useMemo(() => {
     async function login(email, password) {
@@ -175,21 +177,29 @@ export function AuthProvider({ children }) {
       const cleanEmail = email.trim().toLowerCase();
 
       if (isFirebaseConfigured) {
+        signingUp.current = true;
+        let created = null;
         try {
           const cred = await createAuthUser(auth, cleanEmail, password);
+          created = cred.user;
           await updateProfile(cred.user, { displayName: directorName });
+          // Kompaniya va direktor profili bitta amalda: yarim ochilgan kompaniya qolmaydi.
           const companyRef = doc(collection(db, 'companies'));
-          await setDoc(companyRef, {
+          const batch = writeBatch(db);
+          batch.set(companyRef, {
             name: companyName,
             industry,
             directorName,
             email: cleanEmail,
             ownerUid: cred.user.uid,
             plan: 'free',
-            subscriptionUntil: null,
+            seats: null,
+            paidUntil: null,
+            active: true,
+            memberCount: 1,
             createdAt: new Date().toISOString(),
           });
-          await setDoc(doc(db, 'users', cred.user.uid), {
+          batch.set(doc(db, 'users', cred.user.uid), {
             name: directorName,
             email: cleanEmail,
             role: 'direktor',
@@ -197,6 +207,7 @@ export function AuthProvider({ children }) {
             blocked: false,
             createdAt: new Date().toISOString(),
           });
+          await batch.commit();
           const profile = {
             uid: cred.user.uid,
             name: directorName,
@@ -209,7 +220,11 @@ export function AuthProvider({ children }) {
           setUser(profile);
           return profile;
         } catch (error) {
+          // Profilsiz hisob qolib, email band bo'lib qolmasin.
+          await created?.delete().catch(() => {});
           throw new Error(toMessage(error));
+        } finally {
+          signingUp.current = false;
         }
       }
 
@@ -229,7 +244,10 @@ export function AuthProvider({ children }) {
         email: cleanEmail,
         ownerUid: uid,
         plan: 'free',
-        subscriptionUntil: null,
+        seats: null,
+        paidUntil: null,
+        active: true,
+        memberCount: 1,
         createdAt: new Date().toISOString().slice(0, 10),
       });
       data.users.push({
@@ -261,138 +279,112 @@ export function AuthProvider({ children }) {
     }
 
     // Direktor o'z kompaniyasiga xodim qo'shadi. Tarif cheklovi shu yerda tekshiriladi.
-    async function addEmployee({ name, email, password, jobTitle }) {
+    async function addEmployee({ name, email, password, jobTitle, role = 'xodim' }) {
       if (!user || user.role !== 'direktor' || !user.companyId) {
         throw new Error("Faqat direktor xodim qo'sha oladi.");
       }
       const cleanEmail = email.trim().toLowerCase();
+      if (!name.trim() || !cleanEmail || password.length < 6) {
+        throw new Error("Ism, email va kamida 6 belgili parolni kiriting.");
+      }
+      if (role !== 'xodim' && role !== 'rahbar') throw new Error("Rol noto'g'ri.");
+      const profile = {
+        name: name.trim(),
+        email: cleanEmail,
+        role,
+        companyId: user.companyId,
+        jobTitle: jobTitle?.trim() || ROLE_LABELS[role],
+        blocked: false,
+        createdAt: new Date().toISOString(),
+      };
+      // Tarif cheklovi: bepulda 5 kishigacha, muddat tugagan bo'lsa faqat ko'rish.
+      await assertCanAddMember(user.companyId);
 
       if (isFirebaseConfigured) {
-        const snap = await getDoc(doc(db, 'companies', user.companyId));
-        const company = snap.exists() ? snap.data() : null;
-        const usersSnap = await getDocs(collection(db, 'users'));
-        const people = usersSnap.docs
-          .map((item) => item.data())
-          .filter((item) => item.companyId === user.companyId && item.role !== 'admin').length;
-        if ((company?.plan ?? 'free') === 'free' && people >= FREE_PEOPLE_LIMIT) {
-          throw new Error(
-            `Bepul tarifda ${FREE_PEOPLE_LIMIT} kishigacha. ${FREE_PEOPLE_LIMIT + 1}-xodim uchun Pro tarif kerak.`
-          );
-        }
         try {
           const secondaryApp =
-            getApps().find((item) => item.name === 'birga-creator') ??
-            initializeFirebaseApp(firebaseConfig, 'birga-creator');
+            getApps().find((item) => item.name === 'wordkontrol-creator') ??
+            initializeFirebaseApp(firebaseConfig, 'wordkontrol-creator');
           const secondaryAuth = getAuth(secondaryApp);
           const cred = await createAuthUser(secondaryAuth, cleanEmail, password);
-          await updateProfile(cred.user, { displayName: name });
-          await signOut(secondaryAuth);
-          await setDoc(doc(db, 'users', cred.user.uid), {
-            name,
-            email: cleanEmail,
-            role: 'xodim',
-            companyId: user.companyId,
-            jobTitle: jobTitle || 'Xodim',
-            blocked: false,
-            createdAt: new Date().toISOString(),
-          });
-          return { uid: cred.user.uid, name, email: cleanEmail, role: 'xodim', companyId: user.companyId };
+          try {
+            await updateProfile(cred.user, { displayName: profile.name });
+            await addMember(cred.user.uid, profile);
+          } catch (error) {
+            await cred.user.delete().catch(() => {});
+            throw error;
+          } finally {
+            await signOut(secondaryAuth).catch(() => {});
+          }
+          return { uid: cred.user.uid, ...profile };
         } catch (error) {
           throw new Error(toMessage(error));
         }
       }
 
       const data = ensureDemoData();
-      const company = data.companies.find((item) => item.id === user.companyId);
-      const people = data.users.filter(
-        (item) => item.companyId === user.companyId && item.role !== 'admin'
-      ).length;
-      if ((company?.plan ?? 'free') === 'free' && people >= FREE_PEOPLE_LIMIT) {
-        throw new Error(
-          `Bepul tarifda ${FREE_PEOPLE_LIMIT} kishigacha. ${FREE_PEOPLE_LIMIT + 1}-xodim uchun Pro tarif kerak.`
-        );
-      }
       if (data.users.some((item) => item.email.toLowerCase() === cleanEmail)) {
         throw new Error("Bu email allaqachon ro'yxatdan o'tgan.");
       }
       const uid = `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
-      data.users.push({
-        uid,
-        name,
-        email: cleanEmail,
-        password,
-        role: 'xodim',
-        companyId: user.companyId,
-        jobTitle: jobTitle || 'Xodim',
-        blocked: false,
-        createdAt: new Date().toISOString().slice(0, 10),
-      });
-      saveDemoData(data);
-      return { uid, name, email: cleanEmail, role: 'xodim', companyId: user.companyId };
+      await addMember(uid, { ...profile, password });
+      return { uid, ...profile };
     }
 
     // QR kod orqali parolsiz kirish: taklif kodi + ism yetarli.
+    // Bunday odam "mehmon" bo'ladi: faqat o'z vazifasini ko'radi va topshiradi.
     async function joinByCode(code, name) {
       const cleanCode = code.trim().toUpperCase();
+      const cleanName = name.trim();
       if (!cleanCode) throw new Error('Taklif kodini kiriting.');
+      if (!cleanName) throw new Error('Ismingizni yozing.');
+      const badCode = "Taklif kodi noto'g'ri yoki eskirgan.";
+      const random = () => crypto.randomUUID().replace(/-/g, '');
+      const cleanEmail = `mehmon-${random()}@join.wordkontrol.uz`;
+      const makeProfile = (companyId) => ({
+        name: cleanName,
+        email: cleanEmail,
+        role: 'mehmon',
+        companyId,
+        jobTitle: 'Mehmon',
+        inviteCode: cleanCode,
+        blocked: false,
+        createdAt: new Date().toISOString(),
+      });
 
       if (isFirebaseConfigured) {
-        const codeSnap = await getDoc(doc(db, 'inviteCodes', cleanCode));
-        if (!codeSnap.exists()) throw new Error("Taklif kodi noto'g'ri yoki eskirgan.");
-        const { companyId } = codeSnap.data();
-        const cleanEmail = `${cleanCode.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36)}@join.birga.uz`;
-        const hiddenPassword = `B1rga-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
+        signingUp.current = true;
+        let created = null;
         try {
-          const cred = await createAuthUser(auth, cleanEmail, hiddenPassword);
-          await updateProfile(cred.user, { displayName: name });
-          await setDoc(doc(db, 'users', cred.user.uid), {
-            name,
-            email: cleanEmail,
-            role: 'xodim',
-            companyId,
-            blocked: false,
-            createdAt: new Date().toISOString(),
-          });
+          const codeSnap = await getDoc(doc(db, 'inviteCodes', cleanCode));
+          if (!codeSnap.exists()) throw new Error(badCode);
+          const cred = await createAuthUser(auth, cleanEmail, `B1-${random()}`);
+          created = cred.user;
+          await updateProfile(cred.user, { displayName: cleanName });
+          // Joy bor-yo'qligini firestore.rules tekshiradi.
+          await addMember(cred.user.uid, makeProfile(codeSnap.data().companyId));
           const profile = await loadFirebaseProfile(cred.user);
           setUser(profile);
           return profile;
         } catch (error) {
+          await created?.delete().catch(() => {});
           throw new Error(toMessage(error));
+        } finally {
+          signingUp.current = false;
         }
       }
 
-      const data = ensureDemoData();
-      const invite = (data.inviteCodes ?? []).find((item) => item.id === cleanCode);
-      if (!invite) throw new Error("Taklif kodi noto'g'ri yoki eskirgan.");
-      const company = data.companies.find((item) => item.id === invite.companyId);
-      if (!company) throw new Error('Kompaniya topilmadi.');
-      if (company.plan === 'free') {
-        const people = data.users.filter(
-          (item) => item.companyId === company.id && item.role !== 'admin'
-        ).length;
-        if (people >= FREE_PEOPLE_LIMIT) {
-          throw new Error('Bu kompaniyada bepul joy tugagan. Direktordan Pro tarifga o\'tishni so\'rang.');
-        }
-      }
-      const uid = `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
-      const cleanEmail = `${cleanCode.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36)}@join.birga.uz`;
-      data.users.push({
-        uid,
-        name: name.trim(),
-        email: cleanEmail,
-        password: `B1rga-${Math.random().toString(36).slice(2)}`,
-        role: 'xodim',
-        companyId: company.id,
-        jobTitle: 'Xodim',
-        blocked: false,
-        createdAt: new Date().toISOString().slice(0, 10),
-      });
-      saveDemoData(data);
+      const invite = (ensureDemoData().inviteCodes ?? []).find((item) => item.id === cleanCode);
+      if (!invite) throw new Error(badCode);
+      await assertCanAddMember(invite.companyId);
+      const uid = `u-${random().slice(0, 12)}`;
+      await addMember(uid, makeProfile(invite.companyId));
       try {
         localStorage.setItem(SESSION_KEY, uid);
       } catch {
         // xatolikni e'tiborsiz qoldiramiz
       }
+      const data = ensureDemoData();
       const profile = demoProfile(data.users.find((item) => item.uid === uid), data.companies);
       setUser(profile);
       return profile;
@@ -434,7 +426,7 @@ export function AuthProvider({ children }) {
       logout,
       resetPassword,
     };
-  }, [user, loading]);
+  }, [user, loading, setUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

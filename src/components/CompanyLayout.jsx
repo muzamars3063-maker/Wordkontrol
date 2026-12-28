@@ -1,87 +1,52 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Brand } from './ui.jsx';
-import { ROLE_LABELS, useAuth } from '../lib/auth.jsx';
+import { ClipboardList, Clock, CreditCard, LayoutDashboard, Star, Target, Users } from 'lucide-react';
+import AppShell from './AppShell.jsx';
+import { useAuth } from '../lib/auth.jsx';
+import { isManager } from '../lib/roles.js';
 
-const DIRECTOR_LINKS = [
-  { to: '/panel', label: 'Boshqaruv', end: true },
-  { to: '/panel/doska', label: 'Doska' },
-  { to: '/panel/jamoa', label: 'Jamoa' },
-  { to: '/panel/reyting', label: 'Reyting' },
-  { to: '/panel/obuna', label: 'Obuna va maqsadlar' },
+// roles: band kimga ko'rinadi (berilmasa hammaga). short: telefondagi qisqa nomi.
+const PANEL_GROUPS = [
+  {
+    title: 'Ish',
+    items: [
+      { to: '/panel', label: 'Panel', icon: LayoutDashboard, end: true, roles: ['direktor'] },
+      { to: '/panel/doska', label: 'Vazifalar', icon: ClipboardList },
+      { to: '/panel/maqsadlar', label: 'Maqsadlar', short: 'Maqsad', icon: Target },
+    ],
+  },
+  {
+    title: 'Jamoa',
+    items: [
+      { to: '/panel/jamoa', label: 'Jamoa', icon: Users },
+      { to: '/panel/reyting', label: 'Reyting', icon: Star },
+      { to: '/panel/obuna', label: 'Obuna', icon: CreditCard, roles: ['direktor'] },
+    ],
+  },
 ];
 
-const EMPLOYEE_LINKS = [
-  { to: '/ish', label: 'Mening kunim', end: true },
-  { to: '/ish/doska', label: 'Doska' },
-  { to: '/ish/jamoa', label: 'Jamoa' },
-  { to: '/ish/reyting', label: 'Reyting' },
+const WORK_GROUPS = [
+  {
+    title: 'Ish',
+    items: [
+      { to: '/ish', label: 'Mening kunim', short: 'Kunim', icon: Clock, end: true },
+      { to: '/ish/doska', label: 'Vazifalar', icon: ClipboardList, roles: ['xodim'] },
+      { to: '/ish/maqsadlar', label: 'Maqsadlar', short: 'Maqsad', icon: Target, roles: ['xodim'] },
+    ],
+  },
+  {
+    title: 'Jamoa',
+    items: [
+      { to: '/ish/jamoa', label: 'Jamoa', icon: Users, roles: ['xodim'] },
+      { to: '/ish/reyting', label: 'Reyting', icon: Star, roles: ['xodim'] },
+    ],
+  },
 ];
 
-// Direktor va xodim uchun umumiy ish maydoni karkasi.
-export default function CompanyLayout() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const links = user?.role === 'direktor' ? DIRECTOR_LINKS : EMPLOYEE_LINKS;
-
-  async function handleLogout() {
-    await logout();
-    navigate('/kirish', { replace: true });
-  }
-
-  return (
-    <div className="min-h-screen bg-[var(--bg)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--panel)]/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-3">
-          <Link to={links[0].to} className="flex items-center gap-2" aria-label="birga bosh sahifa">
-            <Brand />
-            {user?.companyName ? (
-              <span className="hidden rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent)] sm:inline-flex">
-                {user.companyName}
-              </span>
-            ) : null}
-          </Link>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-sm text-[var(--muted)] sm:inline">
-              {user?.name} · {ROLE_LABELS[user?.role] ?? ''}
-            </span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-full border border-[var(--border)] bg-[var(--panel)] px-3 py-1.5 text-sm text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-            >
-              Chiqish
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="border-b border-[var(--border)] bg-[var(--panel)]">
-        <nav
-          className="mx-auto flex w-full max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2"
-          aria-label="Ish maydoni menyusi"
-        >
-          {links.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
-                    : 'text-[var(--muted)] hover:bg-[var(--panel-soft)] hover:text-[var(--text)]'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
-
-      <main className="mx-auto w-full max-w-6xl px-5 py-8">
-        <Outlet />
-      </main>
-    </div>
-  );
+// Direktor, rahbar, xodim va mehmon uchun ish maydoni.
+export default function CompanyLayout({ area }) {
+  const { user } = useAuth();
+  const groups = (area === 'panel' ? PANEL_GROUPS : WORK_GROUPS)
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || item.roles.includes(user.role)) }))
+    .filter((group) => group.items.length > 0);
+  // Jurnalni firestore.rules faqat rahbar va direktorga ochadi.
+  return <AppShell groups={groups} tag={user.companyName} notifications={isManager(user)} bottomNav />;
 }

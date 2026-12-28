@@ -5,6 +5,7 @@ import { Button, Field, SelectField } from '../../components/ui.jsx';
 import { homeForRole, useAuth } from '../../lib/auth.jsx';
 
 const INDUSTRIES = [
+  'Kafe va restoran',
   "Ta'lim",
   'IT',
   'Savdo',
@@ -79,7 +80,7 @@ export default function SignupCompany() {
       footer={
         <>
           Akkauntingiz bormi?{' '}
-          <Link to="/kirish" className="font-semibold text-[var(--accent)]">
+          <Link to="/kirish" className="font-semibold text-[var(--text)] underline underline-offset-4">
             Kirish
           </Link>
         </>
@@ -89,7 +90,7 @@ export default function SignupCompany() {
         <Field
           id="company-name"
           label="Kompaniya nomi"
-          placeholder="Masalan: Kafedra IT"
+          placeholder="Masalan: Kafe Bahor"
           value={form.companyName}
           onChange={update('companyName')}
           error={errors.companyName}
@@ -132,7 +133,7 @@ export default function SignupCompany() {
         />
 
         {error ? (
-          <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-[var(--danger)]">
+          <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">
             {error}
           </p>
         ) : null}

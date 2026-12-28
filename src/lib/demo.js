@@ -2,7 +2,7 @@
 // Kompaniyalar, foydalanuvchilar, vazifalar, shablonlar, ish vaqti, maqsadlar,
 // e'lonlar, jurnal, ball qoidalari, to'lovlar va taklif kodlari namunasi.
 
-const STORAGE_KEY = 'birga:demo:v2';
+export const STORAGE_KEY = 'wordkontrol:demo:v3';
 
 const FIRST_NAMES = [
   'Ali', 'Dilnoza', 'Sardor', 'Madina', 'Jasur', 'Malika',
@@ -23,7 +23,10 @@ const JOB_TITLES = [
 ];
 
 const COMPANY_SEEDS = [
-  { id: 'c-kafedra', name: 'Kafedra IT', industry: "Ta'lim", plan: 'pro', employees: 9, directorName: 'Muzaffar Karimov', directorEmail: 'direktor@demo.uz', createdAt: '2026-11-04' },
+  { id: 'c-bahor', name: 'Kafe Bahor', industry: 'Oziq-ovqat', plan: 'pro', employees: 9, seats: 12,
+    jobs: ['Oshpaz', 'Ofitsiant', 'Omborchi', 'Kassir', 'Barista'],
+    tasks: ['Menyu narxini yangilash', 'Yangi stollarni joylash', 'Instagram uchun 5 ta rasm', 'Ombor hisobi'],
+    directorName: 'Muzaffar Karimov', directorEmail: 'direktor@demo.uz', createdAt: '2026-11-04' },
   { id: 'c-navoiy', name: 'Navoiy Dizayn', industry: 'Dizayn', plan: 'pro', employees: 7, createdAt: '2026-11-12' },
   { id: 'c-logistika', name: 'Toshkent Logistika', industry: 'Logistika', plan: 'free', employees: 3, createdAt: '2026-11-18' },
   { id: 'c-silkroad', name: 'Silk Road Soft', industry: 'IT', plan: 'pro', employees: 12, createdAt: '2026-11-21' },
@@ -48,7 +51,7 @@ const TASK_TITLES = [
   "Saytga e'lon joylash",
 ];
 
-const TASK_STATUSES = ['done', 'doing', 'todo', 'done', 'doing'];
+const TASK_STATUSES = ['done', 'work', 'new', 'check', 'back'];
 
 const TEMPLATE_SEEDS = [
   { id: 'tpl-1', title: 'Haftalik hisobot', description: 'Jamoa haftalik natijalarini yozadi va rahbarga yuboradi.', points: 10, category: 'Hisobot' },
@@ -60,15 +63,17 @@ const TEMPLATE_SEEDS = [
 ];
 
 const POINT_RULE_SEEDS = [
-  { id: 'pr-thanks', label: 'Rahmat uchun bonus', points: 2, auto: true },
-  { id: 'pr-ontime', label: 'Muddatida bajarish bonusi', points: 5, auto: true },
-  { id: 'pr-late', label: 'Kechikish jarimasi', points: -3, auto: true },
-  { id: 'pr-week', label: 'Hafta yetakchisi bonusi', points: 10, auto: false },
+  { id: 'pr-easy', points: 5 },
+  { id: 'pr-mid', points: 10 },
+  { id: 'pr-hard', points: 20 },
+  { id: 'pr-ontime', points: 2 },
+  { id: 'pr-late', points: -3 },
+  { id: 'pr-thanks', points: 2 },
 ];
 
 const GOAL_SEEDS = [
-  { id: 'g-1', companyId: 'c-kafedra', title: 'Dekabrda 40 ta vazifa bajarish', target: 40, current: 6, deadline: '2026-12-31' },
-  { id: 'g-2', companyId: 'c-kafedra', title: '3 ta yangi shablon tayyorlash', target: 3, current: 1, deadline: '2027-01-15' },
+  { id: 'g-1', companyId: 'c-bahor', title: 'Yangi menyuni ishga tushirish', ownerId: 'c-bahor-u1', ownerName: 'Dilnoza Yusupova', deadline: '2027-01-10', createdAt: '2026-12-18T09:00:00.000Z' },
+  { id: 'g-2', companyId: 'c-bahor', title: 'Yangi yil bezagi', ownerId: 'c-bahor-u2', ownerName: 'Sardor Ergashev', deadline: '2027-01-15', createdAt: '2026-12-19T09:00:00.000Z' },
 ];
 
 const ANNOUNCEMENT_SEEDS = [
@@ -91,8 +96,9 @@ const ANNOUNCEMENT_SEEDS = [
 ];
 
 export const DEMO_ACCOUNTS = [
-  { role: 'admin', email: 'admin@birga.uz', password: 'admin123' },
+  { role: 'admin', email: 'admin@wordkontrol.uz', password: 'admin123' },
   { role: 'direktor', email: 'direktor@demo.uz', password: 'demo123' },
+  { role: 'rahbar', email: 'rahbar@demo.uz', password: 'demo123' },
   { role: 'xodim', email: 'xodim@demo.uz', password: 'demo123' },
 ];
 
@@ -112,7 +118,7 @@ function buildDemoData() {
   users.push({
     uid: 'u-admin',
     name: 'Muzaffar',
-    email: 'admin@birga.uz',
+    email: 'admin@wordkontrol.uz',
     password: 'admin123',
     role: 'admin',
     companyId: null,
@@ -130,6 +136,7 @@ function buildDemoData() {
     const directorName = seed.directorName ?? `${FIRST_NAMES[companyIndex % FIRST_NAMES.length]} ${LAST_NAMES[companyIndex % LAST_NAMES.length]}`;
     const directorUid = `${seed.id}-dir`;
 
+    const memberCount = seed.employees + 1;
     const company = {
       id: seed.id,
       name: seed.name,
@@ -137,7 +144,11 @@ function buildDemoData() {
       plan: seed.plan,
       directorName,
       ownerUid: directorUid,
-      subscriptionUntil: seed.plan === 'pro' ? '2027-01-20' : null,
+      // Mubina (tarif) modeli: Pro uchun to'langan o'rinlar va muddat
+      seats: seed.plan === 'pro' ? seed.seats ?? memberCount : null,
+      paidUntil: seed.plan === 'pro' ? '2027-01-20T23:59:59.999+05:00' : null,
+      active: true,
+      memberCount,
       createdAt,
     };
     companies.push(company);
@@ -156,37 +167,39 @@ function buildDemoData() {
 
     for (let i = 0; i < seed.employees; i += 1) {
       nameIndex += 1;
-      const isDemoEmployee = seed.id === 'c-kafedra' && i === 0;
+      const isDemoEmployee = seed.id === 'c-bahor' && i === 0;
+      const isDemoLead = seed.id === 'c-bahor' && i === 1;
       users.push({
         uid: `${seed.id}-u${i + 1}`,
         name: isDemoEmployee
           ? 'Dilnoza Yusupova'
           : `${FIRST_NAMES[nameIndex % FIRST_NAMES.length]} ${LAST_NAMES[(nameIndex * 3) % LAST_NAMES.length]}`,
-        email: isDemoEmployee ? 'xodim@demo.uz' : `xodim${i + 1}.${seed.id}@demo.uz`,
-        password: isDemoEmployee ? 'demo123' : undefined,
-        role: 'xodim',
+        email: isDemoEmployee ? 'xodim@demo.uz' : isDemoLead ? 'rahbar@demo.uz' : `xodim${i + 1}.${seed.id}@demo.uz`,
+        password: isDemoEmployee || isDemoLead ? 'demo123' : undefined,
+        role: isDemoLead ? 'rahbar' : 'xodim',
         companyId: company.id,
-        jobTitle: JOB_TITLES[nameIndex % JOB_TITLES.length],
+        jobTitle: isDemoLead ? 'Smena rahbari' : seed.jobs ? seed.jobs[i % seed.jobs.length] : JOB_TITLES[nameIndex % JOB_TITLES.length],
         blocked: false,
         createdAt,
       });
     }
 
-    // Vazifalar: 4 tadan (2 tasi bajarilgan, 1 jarayonda, 1 rejada)
+    // Vazifalar: 4 tadan (har xil holatda)
     for (let t = 0; t < 4; t += 1) {
       taskIndex += 1;
       const assigneeUid = t < seed.employees ? `${seed.id}-u${t + 1}` : directorUid;
       const status = TASK_STATUSES[taskIndex % TASK_STATUSES.length];
       const dueDate = addDays(createdAt, 7 + (taskIndex % 5));
       const completedAt = status === 'done' ? addDays(createdAt, 1 + (taskIndex % 2)) : null;
-      const title = `${TASK_TITLES[taskIndex % TASK_TITLES.length]} #${taskIndex}`;
-      const points = ((taskIndex % 3) + 1) * 5;
+      const baseTitle = seed.tasks?.[t] ?? TASK_TITLES[taskIndex % TASK_TITLES.length];
+      const title = seed.tasks ? baseTitle : `${baseTitle} #${taskIndex}`;
+      const points = [5, 10, 20][taskIndex % 3];
 
       tasks.push({
         id: `t${taskIndex}`,
         companyId: company.id,
         title,
-        description: `${seed.name} jamoasi uchun vazifa: ${TASK_TITLES[taskIndex % TASK_TITLES.length].toLowerCase()}.`,
+        description: `${seed.name} jamoasi uchun vazifa: ${baseTitle.toLowerCase()}.`,
         assigneeUid,
         status,
         points,
@@ -194,18 +207,20 @@ function buildDemoData() {
         createdAt,
         updatedAt: completedAt ?? createdAt,
         completedAt,
+        ...(status === 'check' || status === 'done' ? { submitNote: 'Tayyor, tekshirib bering.', submitLink: '', submittedAt: addDays(createdAt, 1) } : {}),
+        ...(status === 'back' ? { submitNote: 'Tayyor.', submitLink: '', backReason: "To'liq emas, yana bir bor tekshirib chiqing." } : {}),
       });
 
       if (status === 'done') {
-        const bonus = 5;
+        const bonus = 2;
         pointHistory.push({
-          id: `ph-${taskIndex}`,
+          id: `task-t${taskIndex}`,
           companyId: company.id,
           uid: assigneeUid,
           points: points + bonus,
           basePoints: points,
           bonus,
-          reason: `Vazifa bajarildi: ${title}`,
+          reason: `Vazifa qabul qilindi: ${title}`,
           taskId: `t${taskIndex}`,
           createdAt: completedAt,
         });
@@ -231,65 +246,75 @@ function buildDemoData() {
     }
   });
 
-  // O'zaro rahmat va jurnal yozuvlari (Kafedra IT)
+  // Kafe Bahor vazifalarini maqsadlarga bog'lash (maqsad foizi hisoblanishi uchun)
+  const bahorTasks = tasks.filter((item) => item.companyId === 'c-bahor');
+  [0, 1, 2, 3].forEach((index) => {
+    if (bahorTasks[index]) bahorTasks[index].goalId = index < 2 ? 'g-1' : 'g-2';
+  });
+
+  // O'zaro rahmat va jurnal yozuvlari (Kafe Bahor)
   thanks.push({
     id: 'th-1',
-    companyId: 'c-kafedra',
-    fromUid: 'c-kafedra-u2',
-    toUid: 'c-kafedra-u1',
-    message: 'Doskani tez tuzatding, rahmat!',
+    companyId: 'c-bahor',
+    fromUid: 'c-bahor-u2',
+    toUid: 'c-bahor-u1',
+    message: "Rasmlar zo'r chiqdi, rahmat!",
     createdAt: '2026-12-22T11:00:00.000Z',
   });
   thanks.push({
     id: 'th-2',
-    companyId: 'c-kafedra',
-    fromUid: 'c-kafedra-dir',
-    toUid: 'c-kafedra-u1',
-    message: "Haftalik hisobot a'lo chiqdi.",
+    companyId: 'c-bahor',
+    fromUid: 'c-bahor-dir',
+    toUid: 'c-bahor-u1',
+    message: "Mijozlar xizmatingizdan juda xursand.",
     createdAt: '2026-12-23T15:30:00.000Z',
   });
 
   journals.push({
     id: 'jr-1',
-    companyId: 'c-kafedra',
-    actorUid: 'c-kafedra-dir',
+    companyId: 'c-bahor',
+    actorUid: 'c-bahor-dir',
     actorName: 'Muzaffar Karimov',
     action: 'company_opened',
-    detail: 'Kafedra IT kompaniyasi ochildi',
+    detail: 'Kafe Bahor kompaniyasi ochildi',
     createdAt: '2026-11-04T09:00:00.000Z',
   });
   journals.push({
     id: 'jr-2',
-    companyId: 'c-kafedra',
-    actorUid: 'c-kafedra-u1',
+    companyId: 'c-bahor',
+    actorUid: 'c-bahor-u1',
     actorName: 'Dilnoza Yusupova',
     action: 'task_done',
-    detail: 'Vazifa bajarildi (+15 ball)',
+    detail: 'Vazifa qabul qilindi',
     createdAt: '2026-12-23T15:00:00.000Z',
   });
 
   const payments = [
     {
       id: 'pay-1',
-      companyId: 'c-kafedra',
-      amount: 150000,
+      companyId: 'c-bahor',
       plan: 'pro',
       months: 1,
-      status: 'confirmed',
+      people: 10,
+      amount: 150000,
+      receipt: 'KAF-001',
+      status: 'approved',
       createdAt: '2026-12-01T10:00:00.000Z',
-      confirmedBy: 'Muzaffar',
-      confirmedAt: '2026-12-01T10:05:00.000Z',
+      reviewedBy: 'u-admin',
+      reviewedAt: '2026-12-01T10:05:00.000Z',
     },
     {
       id: 'pay-2',
       companyId: 'c-silkroad',
-      amount: 195000,
       plan: 'pro',
       months: 1,
-      status: 'confirmed',
+      people: 13,
+      amount: 195000,
+      receipt: 'SR-001',
+      status: 'approved',
       createdAt: '2026-12-05T10:00:00.000Z',
-      confirmedBy: 'Muzaffar',
-      confirmedAt: '2026-12-05T10:10:00.000Z',
+      reviewedBy: 'u-admin',
+      reviewedAt: '2026-12-05T10:10:00.000Z',
     },
   ];
 
@@ -307,7 +332,7 @@ function buildDemoData() {
     thanks,
     payments,
     inviteCodes: [
-      { id: 'KAFEDRA', companyId: 'c-kafedra', createdBy: 'c-kafedra-dir', createdAt: '2026-12-01T09:00:00.000Z' },
+      { id: 'BAHOR2026', companyId: 'c-bahor', createdBy: 'c-bahor-dir', createdAt: '2026-12-01T09:00:00.000Z' },
     ],
   };
 }

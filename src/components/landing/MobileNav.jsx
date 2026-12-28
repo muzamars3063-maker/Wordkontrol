@@ -1,10 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
+import { House, LogIn, Plus } from 'lucide-react';
 
 // Telefonda menyu pastda turadi.
 const ITEMS = [
-  { to: '/', label: 'Bosh', icon: '⌂' },
-  { to: '/kirish', label: 'Kirish', icon: '→' },
-  { to: '/kompaniya-ochish', label: 'Ochish', icon: '+' },
+  { to: '/', label: 'Bosh', icon: House },
+  { to: '/kirish', label: 'Kirish', icon: LogIn },
+  { to: '/kompaniya-ochish', label: 'Ochish', icon: Plus },
 ];
 
 export default function MobileNav() {
@@ -12,24 +13,22 @@ export default function MobileNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--panel)]/95 backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--bg-2)] md:hidden"
       aria-label="Mobil pastki menyu"
     >
       <div className="mx-auto grid max-w-md grid-cols-3">
         {ITEMS.map((item) => {
           const active = location.pathname === item.to;
-          const isAccent = item.to === '/kompaniya-ochish';
+          const Icon = item.icon;
           return (
             <Link
               key={item.to}
               to={item.to}
               className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium transition ${
-                active || isAccent ? 'text-[var(--accent)]' : 'text-[var(--muted)]'
+                active ? 'text-[var(--text)]' : 'text-[var(--faint)]'
               }`}
             >
-              <span aria-hidden="true" className="text-base leading-none">
-                {item.icon}
-              </span>
+              <Icon size={20} aria-hidden="true" />
               {item.label}
             </Link>
           );

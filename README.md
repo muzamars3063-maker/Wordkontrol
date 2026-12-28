@@ -1,6 +1,6 @@
-# birga
+# Wordkontrol
 
-Kafedra jamoalari uchun ish boshqaruv paneli: landing sahifa va admin panel. Muzaffar jamoasi uchun.
+Kichik kompaniya (masalan, kafe) uchun ish tizimi: landing, ish maydoni va admin panel. 3063-guruh loyihasi, timlid Muzaffar.
 
 Loyiha avvalgi Wordkontrol matn tekshiruvchi ilovasi o'rniga qo'yildi (Git tarixida saqlanadi).
 
@@ -11,22 +11,31 @@ Loyiha avvalgi Wordkontrol matn tekshiruvchi ilovasi o'rniga qo'yildi (Git tarix
 - Kompaniya ochish formasi: nomi, sohasi, direktor ismi, email, parol
 - Kirish: email va parol, "QR bilan" tugmasi (QR kirish — Ibrohim bo'limi)
 - Parolni tiklash: emailga havola yuborish
-- Rollar va himoya: har rol faqat o'z sahifasini ko'radi
+- Rollar va himoya: har rol faqat o'z sahifasini ko'radi (admin, direktor, rahbar, xodim, mehmon)
+- Qorong'i dizayn tizimi: `/dizayn`
+- Boshqa a'zolar uchun bo'sh JSX fayllar ulangan (Mubinaning qismi tayyor)
 - Firebase xavfsizlik qoidalari (`firestore.rules`): ruxsatsiz yozish yopilgan
 - Admin panel karkasi: 8 bo'limli menyu
 - Admin "Umumiy holat": kompaniyalar, odamlar, vazifalar soni va oylik tushum
 
 ## Rollar va marshrutlar
 
-| Rol | Bosh sahifa | Kim ko'radi |
+| Rol | Bosh sahifa | Nima ko'radi |
 | --- | --- | --- |
-| `admin` | `/admin` | Admin panelning barcha bo'limlari |
-| `direktor` | `/panel` | Faqat direktor paneli |
-| `xodim` | `/ish` | Faqat xodim sahifasi |
+| `admin` | `/admin` | Admin panelning 8 bo'limi |
+| `direktor` | `/panel` | Panel, vazifalar, jamoa, maqsadlar, reyting, obuna, katta ekran |
+| `rahbar` | `/panel/doska` | Vazifalar (beradi, qabul qiladi, qaytaradi), jamoa, maqsadlar, reyting |
+| `xodim` | `/ish` | Mening kunim, vazifalar, jamoa, maqsadlar, reyting |
+| `mehmon` | `/ish` | QR orqali kiradi, faqat o'z vazifasi |
 
-Ochiq sahifalar: `/` (landing), `/kirish`, `/kompaniya-ochish`, `/parolni-tiklash`, `/kirish/qr`.
+Ochiq sahifalar: `/`, `/kirish`, `/kirish/qr`, `/kompaniya-ochish`, `/parolni-tiklash`.
 
 Boshqa rol sahifasiga kirishga urinish o'z bosh sahifasiga qaytaradi. Kirmagan odam `/kirish` ga tushadi.
+
+## Vazifaning yo'li
+
+`new` Yangi → `work` Ishda → `check` Tekshiruvda → `done` Qabul qilindi. Rahbar sababini yozib `back` (Qaytarildi) qilishi mumkin.
+Holat va ball bitta amalda yoziladi, qoida: `src/lib/points.js`.
 
 ## Jamoa va bo'limlar
 
@@ -40,8 +49,6 @@ Boshqa rol sahifasiga kirishga urinish o'z bosh sahifasiga qaytaradi. Kirmagan o
 | Mubina | Tariflar | Kompaniyalar va to'lovlar |
 | Kamronbek | Savol-javob | Ball qoidalari |
 | Ismatilla | Jamoa | E'lonlar va jurnal |
-
-Hali tayyor bo'lmagan blok va bo'limlar joyida "Tez orada" kartasi turadi. Har bir a'zo o'z JSX faylini qo'shib, shu joyni almashtiradi.
 
 ## Texnologiyalar
 
@@ -67,14 +74,17 @@ Demo hisoblar:
 
 | Rol | Email | Parol |
 | --- | --- | --- |
-| Admin | `admin@birga.uz` | `admin123` |
+| Admin | `admin@wordkontrol.uz` | `admin123` |
 | Direktor | `direktor@demo.uz` | `demo123` |
+| Rahbar | `rahbar@demo.uz` | `demo123` |
 | Xodim | `xodim@demo.uz` | `demo123` |
+
+Mehmon: `/kirish/qr`, taklif kodi `BAHOR2026`.
 
 ## Firebase
 
 1. `.env.example` ni `.env` qilib nusxalab, qiymatlarni to'ldiring.
-2. Firestore'da `companies`, `users`, `tasks` kolleksiyalari ishlatiladi.
+2. Authentication'da Email/Password usulini yoqing. Birinchi admin: hisob oching, keyin Console'da `users/{uid}.role` ni `admin` qiling.
 3. Xavfsizlik qoidalarini yuklang:
 
 ```bash
@@ -92,27 +102,5 @@ Maxfiy qiymatlarni kodga yozmang; `.env` fayli `.gitignore` da.
 ## Deploy
 
 Loyiha Vercel uchun tayyor (`vercel.json`). SPA marshrutlari `index.html` ga yo'naltiriladi.
-
-## Tuzilma
-
-```
-src/
-  main.jsx                  kirish nuqtasi (BrowserRouter, AuthProvider)
-  App.jsx                   marshrutlar
-  index.css                 Tailwind, rang palitrasi
-  lib/auth.jsx              kirish, kompaniya ochish, rollar, chiqish
-  lib/data.js               umumiy holat ma'lumotlari, narxlar
-  lib/demo.js               demo ma'lumotlar
-  firebase/config.js        Firebase init
-  components/ui.jsx         Brand, Button, Field, SectionShell, PageStub
-  components/RequireRole.jsx rol himoyasi
-  components/AuthShell.jsx  kirish sahifalari karkasi
-  components/landing/       LandingHeader, MobileNav, LandingFooter
-  components/admin/         AdminLayout
-  pages/landing/            Landing
-  pages/auth/               Login, SignupCompany, ForgotPassword
-  pages/admin/              AdminOverview
-  pages/                    StubPage, NotFound
-```
 
 Loyiha qoidalari: [`AGENTS.md`](AGENTS.md).

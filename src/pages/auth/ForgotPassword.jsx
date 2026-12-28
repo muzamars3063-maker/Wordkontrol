@@ -38,7 +38,7 @@ export default function ForgotPassword() {
       footer={
         <>
           Parolni esladingizmi?{' '}
-          <Link to="/kirish" className="font-semibold text-[var(--accent)]">
+          <Link to="/kirish" className="font-semibold text-[var(--text)] underline underline-offset-4">
             Kirish
           </Link>
         </>
@@ -55,7 +55,7 @@ export default function ForgotPassword() {
               Demo rejimda email yuborilmaydi. Firebase sozlangach havola haqiqatan boradi.
             </p>
           ) : null}
-          <Link to="/kirish" className="text-sm font-semibold text-[var(--accent)]">
+          <Link to="/kirish" className="text-sm font-semibold text-[var(--text)] underline underline-offset-4">
             Kirish sahifasiga qaytish
           </Link>
         </div>

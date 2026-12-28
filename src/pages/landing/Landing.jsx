@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import LandingHeader from '../../components/landing/LandingHeader.jsx';
 import LandingFooter from '../../components/landing/LandingFooter.jsx';
 import MobileNav from '../../components/landing/MobileNav.jsx';
-import { Brand, SectionShell, buttonClass } from '../../components/ui.jsx';
+import { Avatar, Badge, SectionShell, buttonClass } from '../../components/ui.jsx';
 import Tariffs from './Tariffs.jsx';
 import MuammoYechim from '../../components/landing/sections/MuammoYechim.jsx';
 import QandayIshlaydi from '../../components/landing/sections/QandayIshlaydi.jsx';
@@ -13,81 +13,64 @@ import Jamoa from '../../components/landing/sections/Jamoa.jsx';
 
 // Landing bloklari. Har bir blokning egasi alohida komponent yozgan.
 const BLOCKS = [
-  { id: 'muammo-va-yechim', eyebrow: 'Muammo va yechim', title: 'Nima uchun kerak?', owner: 'Azizbek', Content: MuammoYechim },
-  { id: 'qanday-ishlaydi', eyebrow: 'Qanday ishlaydi', title: 'Uch qadamda ishga tushadi', owner: 'Muhammadsoli', Content: QandayIshlaydi },
-  { id: 'kimlar-uchun', eyebrow: 'Kimlar uchun', title: 'Kafedra jamoalari uchun', owner: 'Asadbek', Content: KimlarUchun },
-  { id: 'telefonda', eyebrow: 'Telefonda', title: 'Telefoningizda ham qulay', owner: 'Ibrohim', Content: Telefonda },
-  { id: 'tariflar', eyebrow: 'Tariflar', title: 'Obuna va narxlar', owner: 'Mubina', Content: Tariffs },
-  { id: 'savol-javob', eyebrow: 'Savol-javob', title: "Ko'p so'raladigan savollar", owner: 'Kamronbek', Content: SavolJavob },
-  { id: 'jamoa', eyebrow: 'Jamoa', title: 'Loyiha jamoasi', owner: 'Ismatilla', Content: Jamoa },
+  { id: 'muammo-va-yechim', title: 'Nima uchun kerak?', Content: MuammoYechim },
+  { id: 'qanday-ishlaydi', title: "Vazifaning to'rt qadami", Content: QandayIshlaydi },
+  { id: 'kimlar-uchun', title: 'Kichik kompaniyalar uchun', Content: KimlarUchun },
+  { id: 'telefonda', title: 'Telefoningizda ham qulay', Content: Telefonda },
+  { id: 'tariflar', title: 'Obuna va narxlar', Content: Tariffs },
+  { id: 'savol-javob', title: "Ko'p so'raladigan savollar", Content: SavolJavob },
+  { id: 'jamoa', title: 'Loyiha jamoasi', Content: Jamoa },
+];
+
+const PREVIEW = [
+  { title: 'Menyu narxini yangilash', who: 'Aziza', status: 'Yangi', tone: 'neutral' },
+  { title: 'Yangi stollarni joylash', who: 'Bobur', status: 'Ishda', tone: 'accent' },
+  { title: 'Instagram uchun 5 ta rasm', who: 'Lola', status: 'Qaytarildi', tone: 'danger' },
+  { title: 'Ombor hisobi', who: 'Jasur', status: 'Qabul qilindi', tone: 'ok' },
 ];
 
 function HeroPreview() {
-  const menu = ['Umumiy holat', 'Shablonlar', 'Barcha vazifalar', 'Ish vaqtlari'];
-
   return (
-    <div className="relative mx-auto w-full max-w-sm">
-      <div className="rounded-3xl bg-[var(--accent)] p-6 text-[var(--on-accent)] shadow-xl">
-        <Brand className="!text-[var(--on-accent)]" />
-        <p className="mt-3 text-xl font-bold leading-snug">Jamoangiz ishi bir joyda.</p>
-        <p className="mt-1 text-sm opacity-80">Kim nima qilayapti, telefoningizda ko'rinadi.</p>
-        <span className="mt-4 inline-flex rounded-full bg-white/90 px-4 py-1.5 text-sm font-semibold text-[var(--accent)]">
-          Kompaniya ochish
-        </span>
+    <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-6">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-lg font-semibold">Bugungi vazifalar</p>
+        <p className="text-xs text-[var(--faint)]">Kafe Bahor, namuna</p>
       </div>
-
-      <div className="mt-3 rounded-3xl border border-[var(--border)] bg-[var(--panel)] p-4 shadow-sm">
-        <div className="flex items-center justify-between text-xs">
-          <Brand className="!text-base" />
-          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--accent)]">
-            Admin
-          </span>
-        </div>
-        <ul className="mt-3 divide-y divide-[var(--border)] text-sm">
-          {menu.map((item, index) => (
-            <li key={item} className="flex items-center gap-2.5 py-2">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent)]">
-                {item[0]}
-              </span>
-              <span>{item}</span>
-              {index === 0 ? <span className="ml-auto text-xs text-[var(--muted)]">Muzaffar</span> : null}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <ul className="mt-4 divide-y divide-[var(--border)]">
+        {PREVIEW.map((item) => (
+          <li key={item.title} className="flex items-center gap-3 py-3">
+            <Avatar name={item.who} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{item.title}</p>
+              <p className="text-xs text-[var(--faint)]">{item.who}</p>
+            </div>
+            <Badge tone={item.tone}>{item.status}</Badge>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 pb-16 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:pb-24">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
-            Kafedra jamoasi loyihasi
-          </span>
-          <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-            Kafedagi hamma ish <span className="text-[var(--accent)]">bir joyda</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-            Kim nima qilayapti, telefoningizda ko'rinadi. Vazifalar, ish vaqti, reyting va obuna — bitta sodda panelda.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/kompaniya-ochish" className={buttonClass('primary')}>
-              Kompaniya ochish
-            </Link>
-            <Link to="/kirish" className={buttonClass('outline')}>
-              Kirish
-            </Link>
-          </div>
-          <p className="mt-8 text-sm text-[var(--muted)]">
-            Jamoa rahbari: <span className="font-semibold text-[var(--text)]">Muzaffar</span> · Timlid
-          </p>
+    <section className="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-center gap-12 px-4 py-16 sm:px-8 lg:grid-cols-2 lg:py-24">
+      <div>
+        <h1 className="text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">Kafedagi hamma ish bir joyda</h1>
+        <p className="mt-4 max-w-lg text-base leading-relaxed text-[var(--muted)]">
+          Kim nima qilyapti, telefoningizda ko'rinadi. Rahbar vazifa beradi, xodim topshiradi, hech narsa yo'qolmaydi.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link to="/kompaniya-ochish" className={buttonClass()}>
+            Kompaniya ochish
+          </Link>
+          <Link to="/kirish" className={buttonClass('outline')}>
+            Kirish
+          </Link>
         </div>
-
-        <HeroPreview />
+        <p className="mt-4 text-xs text-[var(--faint)]">5 kishigacha bepul</p>
       </div>
+      <HeroPreview />
     </section>
   );
 }
@@ -98,8 +81,8 @@ export default function Landing() {
       <LandingHeader />
       <Hero />
 
-      {BLOCKS.map(({ id, eyebrow, title, owner, Content }) => (
-        <SectionShell key={id} id={id} eyebrow={eyebrow} title={title} owner={owner}>
+      {BLOCKS.map(({ id, title, Content }) => (
+        <SectionShell key={id} id={id} title={title}>
           <Content />
         </SectionShell>
       ))}

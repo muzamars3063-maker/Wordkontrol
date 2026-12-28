@@ -1,89 +1,80 @@
 import { Route, Routes } from 'react-router-dom';
 import RequireRole from './components/RequireRole.jsx';
+import CompanyLayout from './components/CompanyLayout.jsx';
 import AdminLayout from './components/admin/AdminLayout.jsx';
-import { PageStub } from './components/ui.jsx';
+import { MANAGER_ROLES, WORKER_ROLES } from './lib/roles.js';
 import Landing from './pages/landing/Landing.jsx';
 import Login from './pages/auth/Login.jsx';
 import SignupCompany from './pages/auth/SignupCompany.jsx';
 import ForgotPassword from './pages/auth/ForgotPassword.jsx';
-import AdminOverview from './pages/admin/AdminOverview.jsx';
-import AdminCompanies from './pages/admin/AdminCompanies.jsx';
-import StubPage from './pages/StubPage.jsx';
+import QrJoin from './pages/QrJoin.jsx';
+import DesignSystem from './pages/DesignSystem.jsx';
 import NotFound from './pages/NotFound.jsx';
+import AdminOverview from './pages/admin/AdminOverview.jsx';
+import AdminTemplates from './pages/admin/AdminTemplates.jsx';
+import AdminTasks from './pages/admin/AdminTasks.jsx';
+import AdminTime from './pages/admin/AdminTime.jsx';
+import AdminUsers from './pages/admin/AdminUsers.jsx';
+import AdminCompanies from './pages/admin/AdminCompanies.jsx';
+import AdminPointRules from './pages/admin/AdminPointRules.jsx';
+import AdminNews from './pages/admin/AdminNews.jsx';
+import DirectorPanel from './pages/company/DirectorPanel.jsx';
+import BigScreen from './pages/company/BigScreen.jsx';
+import TaskBoard from './pages/company/TaskBoard.jsx';
+import TaskDetail from './pages/company/TaskDetail.jsx';
+import TeamPage from './pages/company/TeamPage.jsx';
+import Rating from './pages/company/Rating.jsx';
+import MyDay from './pages/company/MyDay.jsx';
+import Subscription from './pages/billing/Subscription.jsx';
+import Goals from './pages/goals/Goals.jsx';
+
+const only = (roles, element) => <RequireRole roles={roles}>{element}</RequireRole>;
 
 // Marshrutlar:
-// - /, /kirish, /kompaniya-ochish, /parolni-tiklash — hamma uchun ochiq.
-// - /admin/* — faqat admin roli (Muzaffar bo'limi).
-// - /panel — faqat direktor roli (Ismatilla bo'limi).
-// - /ish — faqat xodim roli (Asadbek bo'limi).
+// - /, /kirish, /kirish/qr, /kompaniya-ochish, /parolni-tiklash: hamma uchun ochiq.
+// - /admin/*: faqat admin.
+// - /panel/*: direktor va rahbar. Panel, obuna va katta ekran faqat direktorga.
+// - /ish/*: xodim. Mehmon faqat o'z kuni va o'z vazifasini ko'radi.
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/kirish" element={<Login />} />
-      <Route
-        path="/kirish/qr"
-        element={
-          <StubPage
-            title="QR orqali parolsiz kirish"
-            owner="Ibrohim"
-            home="/kirish"
-            homeLabel="Kirish sahifasiga"
-          />
-        }
-      />
+      <Route path="/kirish/qr" element={<QrJoin />} />
       <Route path="/kompaniya-ochish" element={<SignupCompany />} />
       <Route path="/parolni-tiklash" element={<ForgotPassword />} />
+      <Route path="/dizayn" element={<DesignSystem />} />
 
-      <Route
-        path="/admin"
-        element={
-          <RequireRole role="admin">
-            <AdminLayout />
-          </RequireRole>
-        }
-      >
+      <Route path="/admin" element={only(['admin'], <AdminLayout />)}>
         <Route index element={<AdminOverview />} />
-        <Route path="shablonlar" element={<PageStub title="Shablonlar" owner="Muhammadsoli" />} />
-        <Route path="vazifalar" element={<PageStub title="Barcha vazifalar" owner="Azizbek" />} />
-        <Route path="ish-vaqtlari" element={<PageStub title="Ish vaqtlari" owner="Asadbek" />} />
-        <Route
-          path="foydalanuvchilar"
-          element={<PageStub title="Foydalanuvchilar" owner="Ibrohim" />}
-        />
+        <Route path="shablonlar" element={<AdminTemplates />} />
+        <Route path="vazifalar" element={<AdminTasks />} />
+        <Route path="ish-vaqtlari" element={<AdminTime />} />
+        <Route path="foydalanuvchilar" element={<AdminUsers />} />
         <Route path="kompaniyalar" element={<AdminCompanies />} />
-        <Route path="ball-qoidalari" element={<PageStub title="Ball qoidalari" owner="Kamronbek" />} />
-        <Route path="elonlar" element={<PageStub title="E'lonlar va jurnal" owner="Ismatilla" />} />
+        <Route path="ball-qoidalari" element={<AdminPointRules />} />
+        <Route path="elonlar" element={<AdminNews />} />
       </Route>
 
-      <Route
-        path="/panel"
-        element={
-          <RequireRole role="direktor">
-            <StubPage
-              title="Direktor paneli va katta ekran"
-              owner="Ismatilla"
-              home="/"
-              homeLabel="Bosh sahifaga"
-              withSession
-            />
-          </RequireRole>
-        }
-      />
-      <Route
-        path="/ish"
-        element={
-          <RequireRole role="xodim">
-            <StubPage
-              title="Mening kunim"
-              owner="Asadbek"
-              home="/"
-              homeLabel="Bosh sahifaga"
-              withSession
-            />
-          </RequireRole>
-        }
-      />
+      <Route path="/panel" element={only(MANAGER_ROLES, <CompanyLayout area="panel" />)}>
+        <Route index element={only(['direktor'], <DirectorPanel />)} />
+        <Route path="obuna" element={only(['direktor'], <Subscription />)} />
+        <Route path="katta-ekran" element={only(['direktor'], <BigScreen />)} />
+        <Route path="doska" element={<TaskBoard />} />
+        <Route path="vazifa/:id" element={<TaskDetail />} />
+        <Route path="jamoa" element={<TeamPage />} />
+        <Route path="maqsadlar" element={<Goals />} />
+        <Route path="reyting" element={<Rating />} />
+      </Route>
+
+      <Route path="/ish" element={only(WORKER_ROLES, <CompanyLayout area="ish" />)}>
+        <Route index element={<MyDay />} />
+        <Route path="vazifa/:id" element={<TaskDetail />} />
+        <Route path="doska" element={only(['xodim'], <TaskBoard />)} />
+        <Route path="jamoa" element={only(['xodim'], <TeamPage />)} />
+        <Route path="maqsadlar" element={only(['xodim'], <Goals />)} />
+        <Route path="reyting" element={only(['xodim'], <Rating />)} />
+      </Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>

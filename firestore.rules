@@ -1,107 +1,342 @@
 rules_version = '2';
 
-// birga — Firestore xavfsizlik qoidalari.
-// Har rol faqat o'z ma'lumotini o'qiydi va yozadi.
-// Ruxsatsiz yozish server tomonda ham shu qoidalar bilan yopiladi.
+// Wordkontrol: Firestore xavfsizlik qoidalari. Haqiqiy himoya shu yerda, ekrandagi tugmalarda emas.
 //
-// Rollar (users/{uid}.role):
-//   admin    — platforma admini, hamma narsani ko'radi va boshqaradi
-//   direktor — kompaniya egasi, faqat o'z kompaniyasi ma'lumotlari
-//   xodim    — faqat o'z kompaniyasi vazifalarini ko'radi va o'z statusini yangilaydi
+//   admin    - saytni boshqaradi (birinchi admin Firebase Console'dan qo'yiladi)
+//   direktor - kompaniya egasi
+//   rahbar   - vazifa beradi, qabul qiladi yoki qaytaradi
+//   xodim    - o'z vazifasini boshlaydi va topshiradi
+//   mehmon   - QR orqali kirgan, faqat o'z vazifasini ko'radi
+//
+// So'rovlar filtrsiz bo'lsa rad etiladi: qarang src/lib/store.js, scopedQuery.
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() {
-      return request.auth != null;
+    // ---------- Kim ----------
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function companyPath(id) { return /databases/$(database)/documents/companies/$(id); }
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    // Profili bor va bloklanmagan.
+    function active() {
+      return signedIn() && exists(userPath(request.auth.uid)) && me().get('blocked', false) != true;
+    }
+    function isAdmin() { return active() && me().role == 'admin'; }
+    function inCompany(id) { return active() && me().role != 'admin' && me().companyId == id; }
+    function isDirector(id) { return inCompany(id) && me().role == 'direktor'; }
+    function isManager(id) { return inCompany(id) && me().role in ['direktor', 'rahbar']; }
+    // Jamoaning to'liq a'zosi (mehmondan boshqa hamma).
+    function isStaff(id) { return inCompany(id) && me().role in ['direktor', 'rahbar', 'xodim']; }
+
+    // ---------- Yordamchi ----------
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function text(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
+
+    // ---------- Tarif: bepulda 5 kishi, Pro'da to'langan o'rinlar ----------
+    function paid(c) {
+      return c.plan == 'pro' && c.paidUntil is timestamp && c.paidUntil >= request.time;
+    }
+    function seatLimit(c) { return paid(c) && c.seats is int && c.seats > 5 ? c.seats : 5; }
+    function canWork(c) { return c.get('active', true) != false && c.memberCount <= seatLimit(c); }
+
+    // A'zo qo'shilsa yoki o'chirilsa, memberCount shu amalning o'zida o'zgarishi shart.
+    function countMoved(id, uid, step) {
+      return getAfter(companyPath(id)).data.memberCount == get(companyPath(id)).data.memberCount + step
+        && getAfter(companyPath(id)).data.lastMemberUid == uid;
     }
 
-    function myProfile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    function isAdmin() {
-      return signedIn() && myProfile().role == 'admin';
-    }
-
-    function isDirectorOf(companyId) {
-      return signedIn()
-        && myProfile().role == 'direktor'
-        && myProfile().companyId == companyId;
-    }
-
-    function isMemberOf(companyId) {
-      return signedIn() && myProfile().companyId == companyId;
-    }
-
-    // Foydalanuvchilar profili.
+    // ---------- Foydalanuvchilar ----------
     match /users/{uid} {
-      allow read: if signedIn()
-        && (
-          request.auth.uid == uid
-          || isAdmin()
-          || isDirectorOf(resource.data.companyId)
-        );
+      allow read: if (signedIn() && request.auth.uid == uid)
+        || isAdmin()
+        || isStaff(resource.data.companyId);
 
-      // Ro'yxatdan o'tishda odam faqat o'ziga 'direktor' rolini yarata oladi.
-      // 'admin' rolini bu yerdan berib bo'lmaydi.
+      // 1) Kompaniya ochgan odam o'ziga direktor profilini yozadi.
+      function opensCompany(d) {
+        return request.auth.uid == uid
+          && d.role == 'direktor'
+          && !exists(companyPath(d.companyId))
+          && getAfter(companyPath(d.companyId)).data.ownerUid == uid;
+      }
+      // 2) Direktor xodim yoki rahbar qo'shadi.
+      function hiredByDirector(d) {
+        return d.role in ['xodim', 'rahbar']
+          && isDirector(d.companyId)
+          && countMoved(d.companyId, uid, 1);
+      }
+      // 3) QR taklif kodi bilan mehmon kiradi.
+      function joinsByCode(d) {
+        return request.auth.uid == uid
+          && d.role == 'mehmon'
+          && d.inviteCode is string
+          && get(/databases/$(database)/documents/inviteCodes/$(d.inviteCode)).data.companyId == d.companyId
+          && countMoved(d.companyId, uid, 1);
+      }
       allow create: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.role == 'direktor'
-        && request.resource.data.companyId is string;
+        && request.resource.data.keys().hasOnly(
+             ['name', 'email', 'role', 'companyId', 'jobTitle', 'inviteCode', 'blocked', 'createdAt'])
+        && text(request.resource.data.name, 100)
+        && request.resource.data.blocked == false
+        && request.resource.data.companyId is string
+        && (opensCompany(request.resource.data)
+          || hiredByDirector(request.resource.data)
+          || joinsByCode(request.resource.data));
 
-      // Rolni va kompaniyani o'zgartira olmaydi (faqat admin o'zgartira oladi).
+      // Rol, kompaniya va blokni faqat admin o'zgartiradi.
       allow update: if isAdmin()
-        || (
-          signedIn()
-          && request.auth.uid == uid
-          && request.resource.data.role == resource.data.role
-          && request.resource.data.companyId == resource.data.companyId
-        );
-
-      allow delete: if isAdmin();
-    }
-
-    // Kompaniyalar.
-    match /companies/{companyId} {
-      allow read: if isAdmin() || (signedIn() && isMemberOf(companyId));
-
-      // Kompaniya ochish: egasi o'zi bo'lishi va tarif faqat 'free' bo'lishi kerak.
-      allow create: if signedIn()
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.plan == 'free';
-
-      // Direktor faqat nom, soha va direktor ismini tahrirlaydi.
-      // Tarif (plan) va to'lov maydonlarini faqat admin o'zgartiradi.
-      allow update: if isAdmin()
-        || (
-          isDirectorOf(companyId)
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['name', 'industry', 'directorName'])
-        );
-
-      allow delete: if isAdmin();
-    }
-
-    // Vazifalar.
-    match /tasks/{taskId} {
-      allow read: if isAdmin()
-        || (signedIn() && isMemberOf(resource.data.companyId));
-
-      allow create: if isAdmin()
-        || (signedIn() && isDirectorOf(request.resource.data.companyId));
-
-      allow update: if isAdmin()
-        || (signedIn() && isDirectorOf(resource.data.companyId))
-        || (
-          signedIn()
-          && isMemberOf(resource.data.companyId)
-          && resource.data.assigneeUid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        );
+        || (active() && request.auth.uid == uid
+            && changed().hasOnly(['name', 'jobTitle'])
+            && text(request.resource.data.name, 100));
 
       allow delete: if isAdmin()
-        || (signedIn() && isDirectorOf(resource.data.companyId));
+        || (isDirector(resource.data.companyId)
+            && resource.data.role != 'direktor'
+            && (resource.data.blocked == true || countMoved(resource.data.companyId, uid, -1)));
+    }
+
+    // ---------- Kompaniyalar ----------
+    match /companies/{companyId} {
+      allow read: if isAdmin() || inCompany(companyId);
+
+      allow create: if signedIn()
+        && !exists(userPath(request.auth.uid))
+        && getAfter(userPath(request.auth.uid)).data.companyId == companyId
+        && request.resource.data.keys().hasOnly(
+             ['name', 'industry', 'directorName', 'email', 'ownerUid', 'plan', 'seats',
+              'paidUntil', 'active', 'memberCount', 'createdAt'])
+        && text(request.resource.data.name, 100)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.plan == 'free'
+        && request.resource.data.seats == null
+        && request.resource.data.paidUntil == null
+        && request.resource.data.active == true
+        && request.resource.data.memberCount == 1;
+
+      // Son faqat haqiqatan a'zo qo'shilganda +1, o'chirilganda -1 bo'ladi.
+      function memberAdded() {
+        let uid = request.resource.data.lastMemberUid;
+        return request.resource.data.memberCount == resource.data.memberCount + 1
+          && request.resource.data.memberCount <= seatLimit(resource.data)
+          && resource.data.get('active', true) != false
+          && !exists(userPath(uid))
+          && getAfter(userPath(uid)).data.companyId == companyId;
+      }
+      function memberRemoved() {
+        let uid = request.resource.data.lastMemberUid;
+        return request.resource.data.memberCount == resource.data.memberCount - 1
+          && isDirector(companyId)
+          && get(userPath(uid)).data.companyId == companyId
+          && get(userPath(uid)).data.blocked != true
+          && !existsAfter(userPath(uid));
+      }
+
+      // Tarif, o'rin va muddatni faqat admin o'zgartiradi.
+      allow update: if isAdmin()
+        || (isDirector(companyId)
+            && changed().hasOnly(['name', 'industry', 'directorName'])
+            && text(request.resource.data.name, 100))
+        || (signedIn()
+            && changed().hasOnly(['memberCount', 'lastMemberUid'])
+            && (memberAdded() || memberRemoved()));
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Vazifalar ----------
+    match /tasks/{taskId} {
+      allow read: if isAdmin()
+        || isStaff(resource.data.companyId)
+        || (inCompany(resource.data.companyId) && resource.data.assigneeUid == request.auth.uid);
+
+      function assigneeInCompany(d) {
+        return get(userPath(d.assigneeUid)).data.companyId == d.companyId;
+      }
+
+      allow create: if isManager(request.resource.data.companyId)
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdBy == request.auth.uid
+        && text(request.resource.data.title, 200)
+        && request.resource.data.points is number
+        && request.resource.data.points >= 0 && request.resource.data.points <= 1000
+        && assigneeInCompany(request.resource.data)
+        && canWork(get(companyPath(request.resource.data.companyId)).data);
+
+      function own() { return resource.data.assigneeUid == request.auth.uid; }
+      function move(from, to) {
+        return resource.data.status in from && request.resource.data.status == to;
+      }
+      // Rahbar o'z ishini o'zi qabul qila olmaydi.
+      function reviewer() {
+        return isManager(resource.data.companyId) && (!own() || me().role == 'direktor');
+      }
+      function starts() {
+        return own() && move(['new', 'back'], 'work') && changed().hasOnly(['status', 'updatedAt']);
+      }
+      function submits() {
+        return own() && move(['work'], 'check')
+          && changed().hasOnly(['status', 'submitNote', 'submitLink', 'submittedAt', 'updatedAt'])
+          && text(request.resource.data.submitNote, 1000);
+      }
+      function returns() {
+        return reviewer() && move(['check'], 'back')
+          && changed().hasOnly(['status', 'backReason', 'updatedAt'])
+          && text(request.resource.data.backReason, 500);
+      }
+      // Holat va ball birga: ball hujjati shu amalda yozilmasa, qabul qilib bo'lmaydi.
+      function accepts() {
+        return reviewer() && move(['check'], 'done')
+          && changed().hasOnly(['status', 'completedAt', 'updatedAt'])
+          && existsAfter(/databases/$(database)/documents/pointHistory/$('task-' + taskId));
+      }
+      function reassigns() {
+        return isManager(resource.data.companyId)
+          && resource.data.status in ['new', 'work', 'back']
+          && changed().hasOnly(['assigneeUid', 'updatedAt'])
+          && assigneeInCompany(request.resource.data);
+      }
+      allow update: if inCompany(resource.data.companyId)
+        && (starts() || submits() || returns() || accepts() || reassigns());
+
+      // Qabul qilingan vazifa o'chirilmaydi: ball tarixi unga bog'langan.
+      allow delete: if isAdmin()
+        || (isManager(resource.data.companyId) && resource.data.status != 'done');
+    }
+
+    // ---------- Ball tarixi: faqat qo'shiladi ----------
+    match /pointHistory/{entryId} {
+      allow read: if isAdmin()
+        || isStaff(resource.data.companyId)
+        || (inCompany(resource.data.companyId) && resource.data.uid == request.auth.uid);
+
+      function rule(id, fallback) {
+        let path = /databases/$(database)/documents/pointRules/$(id);
+        return exists(path) ? get(path).data.points : fallback;
+      }
+      function forTask(d) {
+        let path = /databases/$(database)/documents/tasks/$(d.taskId);
+        return entryId == 'task-' + d.taskId
+          && isManager(d.companyId)
+          && get(path).data.companyId == d.companyId
+          && get(path).data.status == 'check'
+          && getAfter(path).data.status == 'done'
+          && d.uid == get(path).data.assigneeUid
+          && d.basePoints == get(path).data.points
+          && d.bonus >= -100 && d.bonus <= 100;
+      }
+      function forThanks(d) {
+        let path = /databases/$(database)/documents/thanks/$(d.thanksId);
+        return entryId == 'thanks-' + d.thanksId
+          && inCompany(d.companyId)
+          && !exists(path)
+          && getAfter(path).data.fromUid == request.auth.uid
+          && getAfter(path).data.toUid == d.uid
+          && getAfter(path).data.companyId == d.companyId
+          && d.basePoints == 0
+          && d.bonus == rule('pr-thanks', 2);
+      }
+      allow create: if active()
+        && request.resource.data.points == request.resource.data.basePoints + request.resource.data.bonus
+        && (('taskId' in request.resource.data && forTask(request.resource.data))
+          || ('thanksId' in request.resource.data && forThanks(request.resource.data)));
+      allow update, delete: if false;
+    }
+
+    // ---------- Rahmat ----------
+    match /thanks/{id} {
+      allow read: if isAdmin()
+        || isStaff(resource.data.companyId)
+        || (inCompany(resource.data.companyId) && resource.data.toUid == request.auth.uid);
+      allow create: if isStaff(request.resource.data.companyId)
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid != request.auth.uid
+        && get(userPath(request.resource.data.toUid)).data.companyId == request.resource.data.companyId
+        && text(request.resource.data.message, 160);
+      allow update, delete: if false;
+    }
+
+    // ---------- Ish vaqti ----------
+    match /timeEntries/{id} {
+      allow read: if isAdmin()
+        || isManager(resource.data.companyId)
+        || (inCompany(resource.data.companyId) && resource.data.uid == request.auth.uid);
+      allow create: if inCompany(request.resource.data.companyId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.seconds is number
+        && request.resource.data.seconds > 0;
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- Maqsadlar ----------
+    match /goals/{id} {
+      allow read: if isAdmin() || isStaff(resource.data.companyId);
+      allow create: if isDirector(request.resource.data.companyId)
+        && request.resource.data.keys().hasOnly(
+             ['companyId', 'title', 'ownerId', 'ownerName', 'deadline', 'createdAt'])
+        && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 80
+        && request.resource.data.deadline.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && get(userPath(request.resource.data.ownerId)).data.companyId == request.resource.data.companyId
+        && get(companyPath(request.resource.data.companyId)).data.get('active', true) != false;
+      allow update: if false;
+      allow delete: if isAdmin() || isDirector(resource.data.companyId);
+    }
+
+    // ---------- To'lovlar: direktor yuboradi, faqat admin tasdiqlaydi ----------
+    match /payments/{id} {
+      allow read: if isAdmin() || isDirector(resource.data.companyId);
+      allow create: if isDirector(request.resource.data.companyId)
+        && request.resource.data.keys().hasOnly(
+             ['companyId', 'plan', 'months', 'people', 'amount', 'receipt', 'status', 'createdAt'])
+        && request.resource.data.plan == 'pro'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.months is int
+        && request.resource.data.months >= 1 && request.resource.data.months <= 12
+        && request.resource.data.people is int
+        && request.resource.data.people >= 6 && request.resource.data.people <= 500
+        && request.resource.data.amount == request.resource.data.people * request.resource.data.months * 15000
+        && text(request.resource.data.receipt, 40)
+        && request.resource.data.createdAt == request.time;
+      // Ko'rib chiqilgan to'lov qayta o'zgarmaydi: muddat ikki marta uzaymaydi.
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected'];
+      allow delete: if false;
+    }
+
+    // ---------- QR taklif kodlari ----------
+    match /inviteCodes/{code} {
+      // Kodni bilgan odam o'qiy oladi (hali kirmagan bo'ladi), ro'yxatni faqat direktor ko'radi.
+      allow get: if true;
+      allow list: if isAdmin() || isDirector(resource.data.companyId);
+      allow create: if isDirector(request.resource.data.companyId) && code.size() >= 8;
+      allow update: if false;
+      allow delete: if isAdmin() || isDirector(resource.data.companyId);
+    }
+
+    // ---------- Jurnal: qo'shiladi, hech kim o'zgartira olmaydi ----------
+    match /journals/{id} {
+      allow read: if isAdmin() || isManager(resource.data.companyId);
+      allow create: if active()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorName == me().name
+        && text(request.resource.data.detail, 1000)
+        && (isAdmin() || inCompany(request.resource.data.companyId));
+      allow update, delete: if false;
+    }
+
+    // ---------- Umumiy: hamma o'qiydi, faqat admin yozadi ----------
+    match /templates/{id} {
+      allow read: if active();
+      allow write: if isAdmin();
+    }
+    match /pointRules/{id} {
+      allow read: if active();
+      allow write: if isAdmin();
+    }
+    match /announcements/{id} {
+      allow read: if active();
+      allow write: if isAdmin();
     }
   }
 }

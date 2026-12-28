@@ -4,22 +4,25 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
   onSnapshot,
+  query,
+  runTransaction,
   setDoc,
   updateDoc,
+  where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../firebase/config.js';
 import { ensureDemoData, saveDemoData } from './demo.js';
 
 const listeners = new Map();
 
-function emit(name) {
+export function notify(name) {
   const set = listeners.get(name);
   if (!set) return;
   [...set].forEach((callback) => callback());
@@ -28,22 +31,76 @@ function emit(name) {
 if (typeof window !== 'undefined') {
   // Demo rejimda boshqa ochiq oynalar ham yangilanadi
   window.addEventListener('storage', () => {
-    [...listeners.keys()].forEach((name) => emit(name));
+    [...listeners.keys()].forEach((name) => notify(name));
   });
 }
+
+// Kim o'qiyapti. AuthProvider kirish va chiqishda o'rnatadi.
+// Firestore qoidalari filtrsiz so'rovni rad etadi, shuning uchun admindan boshqa
+// hamma faqat o'z kompaniyasini (mehmon esa faqat o'zinikini) so'raydi.
+let scope = null;
+export function setStoreScope(user) {
+  scope = user ? { uid: user.uid, role: user.role, companyId: user.companyId } : null;
+}
+
+const GLOBAL_COLLECTIONS = new Set(['templates', 'announcements', 'pointRules']);
+const GUEST_OWN_FIELD = { tasks: 'assigneeUid', pointHistory: 'uid', thanks: 'toUid' };
+
+function scopedDocId(name) {
+  if (!scope || scope.role === 'admin') return null;
+  if (name === 'companies') return scope.companyId;
+  if (name === 'users' && scope.role === 'mehmon') return scope.uid;
+  return null;
+}
+
+function scopedQuery(name) {
+  const base = collection(db, name);
+  if (!scope || scope.role === 'admin' || GLOBAL_COLLECTIONS.has(name)) return base;
+  const filters = [where('companyId', '==', scope.companyId)];
+  if (name === 'timeEntries' && (scope.role === 'xodim' || scope.role === 'mehmon')) {
+    filters.push(where('uid', '==', scope.uid));
+  }
+  if (scope.role === 'mehmon' && GUEST_OWN_FIELD[name]) {
+    filters.push(where(GUEST_OWN_FIELD[name], '==', scope.uid));
+  }
+  return query(base, ...filters);
+}
+
+// Demo'da foydalanuvchilar `uid` bilan, qolganlar `id` bilan saqlanadi.
+const keyOf = (item) => item.id ?? item.uid;
+
+// Firestore'da hujjat ID si uid bo'lgan foydalanuvchilarga `uid` maydonini qo'shamiz,
+// shunda demo va Firebase rejimlarida bir xil shakl ishlatiladi.
+function normalize(name, item) {
+  if (!item) return item;
+  return name === 'users' ? { ...item, uid: item.uid ?? item.id } : item;
+}
+
+const fromSnap = (name, snap) => normalize(name, { id: snap.id, ...snap.data() });
 
 function demoList(name) {
   const data = ensureDemoData();
   return data[name] ?? [];
 }
 
+export function newId(name) {
+  if (isFirebaseConfigured) return doc(collection(db, name)).id;
+  return `${name.slice(0, 2)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export async function listDocs(name, filterFn) {
   let items;
   if (isFirebaseConfigured) {
-    const snap = await getDocs(collection(db, name));
-    items = snap.docs.map((item) => ({ id: item.id, ...item.data() }));
+    const docId = scopedDocId(name);
+    if (docId) {
+      const snap = await getDoc(doc(db, name, docId));
+      items = snap.exists() ? [fromSnap(name, snap)] : [];
+    } else {
+      const snap = await getDocs(scopedQuery(name));
+      items = snap.docs.map((item) => fromSnap(name, item));
+    }
   } else {
-    items = demoList(name);
+    items = demoList(name).map((item) => normalize(name, item));
   }
   return filterFn ? items.filter(filterFn) : items;
 }
@@ -52,12 +109,12 @@ export async function getDocItem(name, id) {
   if (!id) return null;
   if (isFirebaseConfigured) {
     const snap = await getDoc(doc(db, name, id));
-    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    return snap.exists() ? fromSnap(name, snap) : null;
   }
-  return demoList(name).find((item) => item.id === id) ?? null;
+  return normalize(name, demoList(name).find((item) => keyOf(item) === id) ?? null);
 }
 
-// Taklif kodi kabi ID bo'yicha saqlanadigan hujjatni yozish (mavjud bo'lsa yangilash).
+// ID bo'yicha saqlanadigan hujjatni yozish (mavjud bo'lsa yangilash).
 export async function setDocItem(name, id, data) {
   if (isFirebaseConfigured) {
     await setDoc(doc(db, name, id), data, { merge: true });
@@ -65,47 +122,71 @@ export async function setDocItem(name, id, data) {
   }
   const demo = ensureDemoData();
   const list = demo[name] ?? [];
-  const index = list.findIndex((item) => item.id === id);
-  if (index >= 0) {
-    list[index] = { ...list[index], ...data, id };
-  } else {
-    list.push({ id, ...data });
-  }
+  const index = list.findIndex((item) => keyOf(item) === id);
+  if (index >= 0) list[index] = { ...list[index], ...data };
+  else list.push({ id, ...data });
   demo[name] = list;
   saveDemoData(demo);
-  emit(name);
+  notify(name);
   return { id, ...data };
 }
 
 export async function addDocItem(name, data) {
+  const id = newId(name);
+  await createMany([{ name, id, data }]);
+  return { id, ...data };
+}
+
+// Bir nechta yangi hujjatni bitta amalda yozadi: yo hammasi, yo hech biri.
+export async function createMany(writes) {
   if (isFirebaseConfigured) {
-    const ref = await addDoc(collection(db, name), data);
-    return { id: ref.id, ...data };
+    const batch = writeBatch(db);
+    writes.forEach((item) => batch.set(doc(db, item.name, item.id), item.data));
+    await batch.commit();
+    return;
   }
   const demo = ensureDemoData();
-  const list = demo[name] ?? [];
-  const id = `${name.slice(0, 2)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  const item = { id, ...data };
-  demo[name] = [...list, item];
+  writes.forEach((item) => {
+    demo[item.name] = [...(demo[item.name] ?? []), { id: item.id, ...item.data }];
+  });
   saveDemoData(demo);
-  emit(name);
-  return item;
+  new Set(writes.map((item) => item.name)).forEach(notify);
+}
+
+// Hujjatning hozirgi holatini o'qib, tekshirib, bitta amalda yozadi.
+// build(current) -> { patch, creates?: [{ name, id, data }] }. Xato tashlasa hech narsa yozilmaydi.
+export async function transact(name, id, build) {
+  const missing = 'Yozuv topilmadi.';
+  if (isFirebaseConfigured) {
+    await runTransaction(db, async (transaction) => {
+      const ref = doc(db, name, id);
+      const snap = await transaction.get(ref);
+      if (!snap.exists()) throw new Error(missing);
+      const { patch, creates = [] } = build(fromSnap(name, snap));
+      transaction.update(ref, patch);
+      creates.forEach((item) => transaction.set(doc(db, item.name, item.id), item.data));
+    });
+    return;
+  }
+  const demo = ensureDemoData();
+  const current = (demo[name] ?? []).find((item) => keyOf(item) === id);
+  if (!current) throw new Error(missing);
+  const { patch, creates = [] } = build(normalize(name, current));
+  Object.assign(current, patch);
+  creates.forEach((item) => {
+    const rest = (demo[item.name] ?? []).filter((old) => keyOf(old) !== item.id);
+    demo[item.name] = [...rest, { id: item.id, ...item.data }];
+  });
+  saveDemoData(demo);
+  new Set([name, ...creates.map((item) => item.name)]).forEach(notify);
 }
 
 export async function updateDocItem(name, id, patch) {
   if (isFirebaseConfigured) {
     await updateDoc(doc(db, name, id), patch);
-    return { id, ...patch };
+    return;
   }
-  const demo = ensureDemoData();
-  const list = demo[name] ?? [];
-  const index = list.findIndex((item) => item.id === id);
-  if (index < 0) throw new Error("Yozuv topilmadi.");
-  const updated = { ...list[index], ...patch, id };
-  demo[name] = list.map((item, i) => (i === index ? updated : item));
-  saveDemoData(demo);
-  emit(name);
-  return updated;
+  await transact(name, id, () => ({ patch }));
 }
 
 export async function removeDocItem(name, id) {
@@ -114,21 +195,34 @@ export async function removeDocItem(name, id) {
     return;
   }
   const demo = ensureDemoData();
-  demo[name] = (demo[name] ?? []).filter((item) => item.id !== id);
+  demo[name] = (demo[name] ?? []).filter((item) => keyOf(item) !== id);
   saveDemoData(demo);
-  emit(name);
+  notify(name);
 }
 
 // Kolleksiya o'zgarishlariga obuna. Qaytaradi: unsubscribe funksiyasi.
-export function subscribeCollection(name, callback) {
+export function subscribeCollection(name, callback, onError) {
   if (isFirebaseConfigured) {
+    const fail = (error) => {
+      console.error(`"${name}" o'qilmadi:`, error);
+      callback([]);
+      onError?.(error);
+    };
+    const docId = scopedDocId(name);
+    if (docId) {
+      return onSnapshot(
+        doc(db, name, docId),
+        (snap) => callback(snap.exists() ? [fromSnap(name, snap)] : []),
+        fail
+      );
+    }
     return onSnapshot(
-      collection(db, name),
-      (snap) => callback(snap.docs.map((item) => ({ id: item.id, ...item.data() }))),
-      () => callback([])
+      scopedQuery(name),
+      (snap) => callback(snap.docs.map((item) => fromSnap(name, item))),
+      fail
     );
   }
-  const reload = () => callback(demoList(name));
+  const reload = () => callback(demoList(name).map((item) => normalize(name, item)));
   if (!listeners.has(name)) listeners.set(name, new Set());
   listeners.get(name).add(reload);
   reload();
@@ -141,20 +235,26 @@ export function subscribeCollection(name, callback) {
 export function useCollection(name, filterFn) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const filterRef = useRef(filterFn);
   filterRef.current = filterFn;
 
   useEffect(() => {
     setLoading(true);
-    const unsubscribe = subscribeCollection(name, (list) => {
-      const filter = filterRef.current;
-      setItems(filter ? list.filter(filter) : list);
-      setLoading(false);
-    });
+    setError(null);
+    const unsubscribe = subscribeCollection(
+      name,
+      (list) => {
+        const filter = filterRef.current;
+        setItems(filter ? list.filter(filter) : list);
+        setLoading(false);
+      },
+      setError
+    );
     return unsubscribe;
   }, [name]);
 
-  return { items, loading };
+  return { items, loading, error };
 }
 
 // Jurnalga yozuv qo'shish (admin "E'lonlar va jurnal" bo'limida ko'rinadi).

@@ -2,13 +2,12 @@
 // DIQQAT: tekshiruvlar himoya emas; goals uchun qoidalar firestore.rules da bo'lishi shart.
 import { collection, doc, limit, onSnapshot, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../firebase/config.js';
-import { ensureDemoData, saveDemoData } from './demo.js';
+import { STORAGE_KEY, ensureDemoData, saveDemoData } from './demo.js';
 
 const LIST_LIMIT = 50;
 const SEND_TIMEOUT_MS = 15000;
 export const TITLE_MIN = 3;
 export const TITLE_MAX = 80;
-const DEMO_STORAGE_KEY = 'birga:demo:v1';
 const SAVE_FAILED = "Maqsad saqlanmadi. Internetni tekshirib, qayta urinib ko'ring.";
 const SAVE_SLOW = "Internet sekin. Sahifani yopmang: biroz kutib, ro'yxatni tekshiring.";
 // Demo rejimda shu oynadagi kuzatuvchilar ('storage' hodisasi faqat boshqa oynalarga boradi).
@@ -76,7 +75,7 @@ export function subscribeGoals({ companyId, canManage }, onData, onError) {
     };
     // Boshqa oynadagi o'zgarish ham darhol ko'rinadi.
     const onStorage = (event) => {
-      if (event.key === DEMO_STORAGE_KEY) emit();
+      if (event.key === STORAGE_KEY) emit();
     };
     window.addEventListener('storage', onStorage);
     demoListeners.add(emit);

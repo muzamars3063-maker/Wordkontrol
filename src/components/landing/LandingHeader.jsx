@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Brand, buttonClass } from '../ui.jsx';
+import { Menu, X } from 'lucide-react';
+import { Brand, IconButton, buttonClass } from '../ui.jsx';
 
 export const LANDING_NAV = [
   { href: '#muammo-va-yechim', label: 'Muammo' },
@@ -16,9 +17,9 @@ export default function LandingHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-3">
-        <Link to="/" className="shrink-0" aria-label="birga bosh sahifa">
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg-2)]">
+      <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-3 sm:px-8">
+        <Link to="/" className="shrink-0" aria-label="Wordkontrol bosh sahifa">
           <Brand />
         </Link>
 
@@ -27,7 +28,7 @@ export default function LandingHeader() {
             <a
               key={item.href}
               href={item.href}
-              className="rounded-full px-3 py-1.5 text-sm text-[var(--muted)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
+              className="rounded-[10px] px-3 py-1.5 text-sm text-[var(--muted)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
             >
               {item.label}
             </a>
@@ -37,7 +38,7 @@ export default function LandingHeader() {
         <div className="ml-auto flex items-center gap-2 lg:ml-2">
           <Link
             to="/kirish"
-            className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)] sm:inline-flex"
+            className="hidden rounded-[10px] px-3 py-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)] sm:inline-flex"
           >
             Kirish
           </Link>
@@ -47,15 +48,13 @@ export default function LandingHeader() {
           >
             Kompaniya ochish
           </Link>
-          <button
-            type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)] text-[var(--text)] lg:hidden"
-            aria-label={open ? 'Menyuni yopish' : 'Menyuni ochish'}
+          <IconButton
+            label={open ? 'Menyuni yopish' : 'Menyuni ochish'}
+            icon={open ? X : Menu}
             aria-expanded={open}
+            className="lg:hidden"
             onClick={() => setOpen((prev) => !prev)}
-          >
-            <span aria-hidden="true">{open ? '✕' : '☰'}</span>
-          </button>
+          />
         </div>
       </div>
 
@@ -75,7 +74,7 @@ export default function LandingHeader() {
             <Link
               to="/kirish"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-2 py-2 text-sm font-semibold text-[var(--accent)]"
+              className="rounded-lg px-2 py-2 text-sm font-semibold text-[var(--text)]"
             >
               Kirish
             </Link>

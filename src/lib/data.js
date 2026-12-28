@@ -15,6 +15,7 @@ export function formatMoney(value) {
 
 function toDate(value) {
   if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (typeof value === 'string') {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? null : date;
@@ -67,6 +68,12 @@ export function initials(name) {
     .join('');
 }
 
+// E'lon shu odamga hozir ko'rinadimi: kompaniyasi va oxirgi kuni bo'yicha.
+export function isAnnouncementVisible(item, companyId, now = new Date()) {
+  if (item.companyId && item.companyId !== companyId) return false;
+  return !item.visibleUntil || new Date(`${item.visibleUntil}T23:59:59`) >= now;
+}
+
 // Admin "Umumiy holat" sahifasi uchun ko'rsatkichlar.
 // Firebase sozlangan bo'lsa Firestore'dan, aks holda demo ma'lumotlardan oladi.
 export async function loadOverview() {
@@ -101,9 +108,13 @@ export async function loadOverview() {
     people: peopleByCompany.get(company.id) ?? 0,
   }));
 
-  const proCompanies = rows.filter((company) => company.plan === 'pro');
+  // Muddati tugagan yoki to'xtatilgan kompaniya tushum bermaydi. Pro'da to'langan o'rinlar sanaladi.
+  const now = new Date();
+  const proCompanies = rows.filter(
+    (company) => company.plan === 'pro' && company.active !== false && toDate(company.paidUntil) >= now
+  );
   const monthlyRevenue = proCompanies.reduce(
-    (sum, company) => sum + company.people * PRO_PRICE_PER_EMPLOYEE,
+    (sum, company) => sum + (company.seats ?? company.people) * PRO_PRICE_PER_EMPLOYEE,
     0
   );
 

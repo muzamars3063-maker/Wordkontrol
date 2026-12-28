@@ -1,9 +1,10 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { homeForRole, useAuth } from '../lib/auth.jsx';
 
-// Har rol faqat o'z sahifasini ko'radi.
+// Har rol faqat o'z sahifasini ko'radi. roles: ruxsat berilgan rollar ro'yxati.
 // Kirmagan odam -> /kirish. Boshqa rol -> o'z bosh sahifasiga yo'naltiriladi.
-export default function RequireRole({ role, children }) {
+// Bu faqat ekran uchun: haqiqiy himoya firestore.rules da.
+export default function RequireRole({ roles, children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -16,10 +17,11 @@ export default function RequireRole({ role, children }) {
   }
 
   if (!user) {
-    return <Navigate to="/kirish" replace state={{ from: location.pathname }} />;
+    const from = `${location.pathname}${location.search}`;
+    return <Navigate to="/kirish" replace state={{ from }} />;
   }
 
-  if (user.role !== role) {
+  if (!roles.includes(user.role)) {
     return <Navigate to={homeForRole(user.role)} replace />;
   }
 

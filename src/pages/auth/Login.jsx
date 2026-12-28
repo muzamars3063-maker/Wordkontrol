@@ -47,7 +47,7 @@ export default function Login() {
       footer={
         <>
           Akkauntingiz yo'qmi?{' '}
-          <Link to="/kompaniya-ochish" className="font-semibold text-[var(--accent)]">
+          <Link to="/kompaniya-ochish" className="font-semibold text-[var(--text)] underline underline-offset-4">
             Kompaniya ochish
           </Link>
         </>
@@ -74,7 +74,7 @@ export default function Login() {
         />
 
         {error ? (
-          <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-[var(--danger)]">
+          <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">
             {error}
           </p>
         ) : null}
@@ -89,10 +89,10 @@ export default function Login() {
         </div>
 
         <div className="flex items-center justify-between gap-3 text-sm">
-          <Link to="/parolni-tiklash" className="text-[var(--muted)] transition hover:text-[var(--accent)]">
+          <Link to="/parolni-tiklash" className="text-[var(--muted)] transition hover:text-[var(--text)]">
             Parolni tiklash
           </Link>
-          <Link to="/kompaniya-ochish" className="font-semibold text-[var(--accent)]">
+          <Link to="/kompaniya-ochish" className="font-semibold text-[var(--text)] underline underline-offset-4">
             Kompaniya ochish
           </Link>
         </div>
