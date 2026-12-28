@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom';
 import LandingHeader from '../../components/landing/LandingHeader.jsx';
 import LandingFooter from '../../components/landing/LandingFooter.jsx';
 import MobileNav from '../../components/landing/MobileNav.jsx';
+import HowItWorks from '../../components/landing/HowItWorks.jsx';
 import { Brand, SectionShell, buttonClass } from '../../components/ui.jsx';
 
 // Landing bloklari. Har bir blokning egasi alohida.
 // Hozircha bu bloklar bo'sh; egalari o'z JSX fayllarini shu joyga qo'shadi.
 const BLOCKS = [
   { id: 'muammo-va-yechim', eyebrow: 'Muammo va yechim', title: 'Nima uchun kerak?', owner: 'Azizbek' },
-  { id: 'qanday-ishlaydi', eyebrow: 'Qanday ishlaydi', title: 'Uch qadamda ishga tushadi', owner: 'Muhammadsoli' },
+  { id: 'qanday-ishlaydi', eyebrow: 'Qanday ishlaydi', title: "To'rt qadamda ishlaydi", owner: 'Muhammadsoli' },
   { id: 'kimlar-uchun', eyebrow: 'Kimlar uchun', title: 'Kafedra jamoalari uchun', owner: 'Asadbek' },
   { id: 'telefonda', eyebrow: 'Telefonda', title: 'Telefoningizda ham qulay', owner: 'Ibrohim' },
   { id: 'tariflar', eyebrow: 'Tariflar', title: 'Obuna va narxlar', owner: 'Mubina' },
@@ -17,37 +18,54 @@ const BLOCKS = [
 ];
 
 function HeroPreview() {
-  const menu = ['Umumiy holat', 'Shablonlar', 'Barcha vazifalar', 'Ish vaqtlari'];
+  const bars = [42, 58, 50, 72, 64, 88, 76];
 
   return (
-    <div className="relative mx-auto w-full max-w-sm">
-      <div className="rounded-3xl bg-[var(--accent)] p-6 text-[var(--on-accent)] shadow-xl">
-        <Brand className="!text-[var(--on-accent)]" />
-        <p className="mt-3 text-xl font-bold leading-snug">Jamoangiz ishi bir joyda.</p>
-        <p className="mt-1 text-sm opacity-80">Kim nima qilayapti, telefoningizda ko'rinadi.</p>
-        <span className="mt-4 inline-flex rounded-full bg-white/90 px-4 py-1.5 text-sm font-semibold text-[var(--accent)]">
-          Kompaniya ochish
-        </span>
-      </div>
-
-      <div className="mt-3 rounded-3xl border border-[var(--border)] bg-[var(--panel)] p-4 shadow-sm">
-        <div className="flex items-center justify-between text-xs">
-          <Brand className="!text-base" />
-          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--accent)]">
-            Admin
+    <div className="relative mx-auto w-full max-w-md">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <Brand />
+          <span className="rounded-md border border-emerald-500/25 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
+            Jonli · 100%
           </span>
         </div>
-        <ul className="mt-3 divide-y divide-[var(--border)] text-sm">
-          {menu.map((item, index) => (
-            <li key={item} className="flex items-center gap-2.5 py-2">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent)]">
-                {item[0]}
+
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+            <p className="text-[11px] text-[var(--muted)]">Faol vazifalar</p>
+            <div className="mt-2 flex items-end justify-between">
+              <span className="text-2xl font-extrabold">48</span>
+              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                +12.4%
               </span>
-              <span>{item}</span>
-              {index === 0 ? <span className="ml-auto text-xs text-[var(--muted)]">Muzaffar</span> : null}
-            </li>
-          ))}
-        </ul>
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+            <p className="text-[11px] text-[var(--muted)]">Kechikkanlar</p>
+            <div className="mt-2 flex items-end justify-between">
+              <span className="text-2xl font-extrabold">2</span>
+              <span className="rounded-full border border-rose-500/25 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-400">
+                Diqqat
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+          <div className="flex h-24 items-end gap-2">
+            {bars.map((h, i) => (
+              <div
+                key={i}
+                className="flex-1 rounded-t"
+                style={{
+                  height: `${h}%`,
+                  background: i === 5 ? '#635bff' : '#2a2658',
+                  boxShadow: i === 5 ? '0 0 18px rgba(99,91,255,0.5)' : 'none',
+                }}
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -62,7 +80,7 @@ function Hero() {
             Kafedra jamoasi loyihasi
           </span>
           <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-            Kafedagi hamma ish <span className="text-[var(--accent)]">bir joyda</span>
+            Kafedagi hamma ish <span className="text-[#817cff]">bir joyda</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
             Kim nima qilayapti, telefoningizda ko'rinadi. Vazifalar, ish vaqti, reyting va obuna — bitta sodda panelda.
@@ -71,8 +89,8 @@ function Hero() {
             <Link to="/kompaniya-ochish" className={buttonClass('primary')}>
               Kompaniya ochish
             </Link>
-            <Link to="/kirish" className={buttonClass('outline')}>
-              Kirish
+            <Link to="/vazifalar" className={buttonClass('outline')}>
+              Vazifalar doskasi →
             </Link>
           </div>
           <p className="mt-8 text-sm text-[var(--muted)]">
@@ -100,10 +118,14 @@ export default function Landing() {
           title={block.title}
           owner={block.owner}
         >
-          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] p-8 text-sm leading-relaxed text-[var(--muted)]">
-            Bu blok hozircha bo'sh. Uni{' '}
-            <strong className="text-[var(--text)]">{block.owner}</strong> to'ldiradi.
-          </div>
+          {block.id === 'qanday-ishlaydi' ? (
+            <HowItWorks />
+          ) : (
+            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] p-8 text-sm leading-relaxed text-[var(--muted)]">
+              Bu blok hozircha bo'sh. Uni{' '}
+              <strong className="text-[var(--text)]">{block.owner}</strong> to'ldiradi.
+            </div>
+          )}
         </SectionShell>
       ))}
 

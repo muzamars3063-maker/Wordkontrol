@@ -32,7 +32,9 @@ export default function Login() {
     try {
       const profile = await login(form.email, form.password);
       if (!profile) throw new Error('Profil topilmadi. Administratorga murojaat qiling.');
-      navigate(homeForRole(profile.role), { replace: true });
+      const from = location.state?.from;
+      const target = typeof from === 'string' && from.startsWith('/') ? from : homeForRole(profile.role);
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err?.message ?? 'Kirish amalga oshmadi.');
     } finally {
@@ -74,7 +76,7 @@ export default function Login() {
         />
 
         {error ? (
-          <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-[var(--danger)]">
+          <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-sm text-rose-300">
             {error}
           </p>
         ) : null}
@@ -99,7 +101,7 @@ export default function Login() {
       </form>
 
       {!firebaseReady ? (
-        <div className="mt-6 rounded-2xl bg-[var(--panel-soft)] p-4 text-xs leading-relaxed text-[var(--muted)]">
+        <div className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-xs leading-relaxed text-[var(--muted)]">
           <p className="font-semibold text-[var(--text)]">Demo hisoblar (Firebase hali sozlanmagan)</p>
           <ul className="mt-1.5 flex flex-col gap-1">
             {DEMO_ACCOUNTS.map((account) => (

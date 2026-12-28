@@ -132,7 +132,7 @@ export default function SignupCompany() {
         />
 
         {error ? (
-          <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-[var(--danger)]">
+          <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-sm text-rose-300">
             {error}
           </p>
         ) : null}

@@ -2,26 +2,35 @@
 // komponentlardan foydalanadi, shunda sakkiz blok bitta saytdek ko'rinadi.
 
 const INPUT_CLASS =
-  'w-full rounded-xl border bg-[var(--panel)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]';
+  'w-full rounded-lg border bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]';
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-strong)]',
+  primary: 'bg-[var(--accent)] text-[var(--on-accent)] shadow-[0_0_20px_rgba(99,91,255,0.28)] hover:bg-[var(--accent-strong)]',
   outline:
-    'border border-[var(--border)] bg-[var(--panel)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]',
-  soft: 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)]',
-  ghost: 'text-[var(--muted)] hover:text-[var(--text)]',
+    'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)] hover:border-[var(--accent)]/70 hover:bg-[#1f1f2c]',
+  soft: 'border border-[var(--accent)]/25 bg-[var(--accent-soft)] text-[#a5a0ff] hover:bg-[var(--accent)] hover:text-[var(--on-accent)]',
+  ghost: 'text-[var(--muted)] hover:bg-[var(--panel-soft)] hover:text-[var(--text)]',
 };
 
 export function buttonClass(variant = 'primary', className = '') {
   const tone = BUTTON_VARIANTS[variant] ?? BUTTON_VARIANTS.primary;
-  return `inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${tone} ${className}`;
+  return `inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${tone} ${className}`;
 }
 
 export function Brand({ className = '' }) {
   return (
-    <span className={`inline-flex items-center gap-1 text-xl font-extrabold tracking-tight text-[var(--accent)] ${className}`}>
-      birga
-      <span aria-hidden="true" className="mb-0.5 h-2 w-2 rounded-full bg-current" />
+    <span className={`inline-flex items-center gap-2.5 text-base font-extrabold tracking-tight text-[var(--text)] ${className}`}>
+      <span
+        aria-hidden="true"
+        className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--accent)] text-white shadow-[0_0_16px_rgba(99,91,255,0.45)]"
+      >
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2L3 7l9 5 9-5-9-5z" />
+          <path d="M3 17l9 5 9-5" />
+          <path d="M3 12l9 5 9-5" />
+        </svg>
+      </span>
+      <span>birga</span>
     </span>
   );
 }

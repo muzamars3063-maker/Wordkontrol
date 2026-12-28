@@ -46,7 +46,7 @@ export default function ForgotPassword() {
     >
       {sent ? (
         <div className="flex flex-col gap-4">
-          <p role="status" className="rounded-2xl bg-[var(--panel-soft)] p-4 text-sm leading-relaxed">
+          <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm leading-relaxed">
             Agar <span className="font-semibold">{email.trim()}</span> ro'yxatda bo'lsa, parolni tiklash
             havolasi emailga yuborildi. Pochta qutisini tekshiring.
           </p>

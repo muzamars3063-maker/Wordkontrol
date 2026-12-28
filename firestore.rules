@@ -97,6 +97,8 @@ service cloud.firestore {
           signedIn()
           && isMemberOf(resource.data.companyId)
           && resource.data.assigneeUid == request.auth.uid
+          && resource.data.status in ['todo', 'doing', 'review']
+          && request.resource.data.status in ['todo', 'doing', 'review']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         );
 

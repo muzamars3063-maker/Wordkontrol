@@ -43,7 +43,12 @@ export default function StubPage({
 
         <PageStub title={title} owner={owner} />
 
-        <div className="mt-6 text-center">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+          {withSession ? (
+            <Link to="/vazifalar" className={buttonClass('primary', 'px-5 py-2 text-sm')}>
+              Vazifalar doskasi →
+            </Link>
+          ) : null}
           <Link to={home} className="text-sm font-semibold text-[var(--accent)]">
             {homeLabel}
           </Link>

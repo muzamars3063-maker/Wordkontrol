@@ -1,14 +1,35 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import RequireRole from './components/RequireRole.jsx';
 import AdminLayout from './components/admin/AdminLayout.jsx';
 import { PageStub } from './components/ui.jsx';
+import { useAuth } from './lib/auth.jsx';
 import Landing from './pages/landing/Landing.jsx';
 import Login from './pages/auth/Login.jsx';
 import SignupCompany from './pages/auth/SignupCompany.jsx';
 import ForgotPassword from './pages/auth/ForgotPassword.jsx';
 import AdminOverview from './pages/admin/AdminOverview.jsx';
+import AdminTemplates from './pages/admin/AdminTemplates.jsx';
+import TasksBoard from './pages/tasks/TasksBoard.jsx';
+import TasksList from './pages/tasks/TasksList.jsx';
 import StubPage from './pages/StubPage.jsx';
 import NotFound from './pages/NotFound.jsx';
+
+function RequireAuth({ children }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-[var(--muted)]">
+        Yuklanmoqda...
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/kirish" replace state={{ from: location.pathname }} />;
+  }
+  return children;
+}
 
 // Marshrutlar:
 // - /, /kirish, /kompaniya-ochish, /parolni-tiklash — hamma uchun ochiq.
@@ -43,7 +64,7 @@ export default function App() {
         }
       >
         <Route index element={<AdminOverview />} />
-        <Route path="shablonlar" element={<PageStub title="Shablonlar" owner="Muhammadsoli" />} />
+        <Route path="shablonlar" element={<AdminTemplates />} />
         <Route path="vazifalar" element={<PageStub title="Barcha vazifalar" owner="Azizbek" />} />
         <Route path="ish-vaqtlari" element={<PageStub title="Ish vaqtlari" owner="Asadbek" />} />
         <Route
@@ -57,6 +78,23 @@ export default function App() {
         <Route path="ball-qoidalari" element={<PageStub title="Ball qoidalari" owner="Kamronbek" />} />
         <Route path="elonlar" element={<PageStub title="E'lonlar va jurnal" owner="Ismatilla" />} />
       </Route>
+
+      <Route
+        path="/vazifalar"
+        element={
+          <RequireAuth>
+            <TasksBoard />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/vazifalar/royxat"
+        element={
+          <RequireAuth>
+            <TasksList />
+          </RequireAuth>
+        }
+      />
 
       <Route
         path="/panel"
