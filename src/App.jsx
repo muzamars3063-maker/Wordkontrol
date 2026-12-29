@@ -1,3 +1,5 @@
+import MyDay from './pages/time/MyDay.jsx';
+import AdminTime from './pages/time/AdminTime.jsx';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import RequireRole from './components/RequireRole.jsx';
 import AdminLayout from './components/admin/AdminLayout.jsx';
@@ -66,7 +68,7 @@ export default function App() {
         <Route index element={<AdminOverview />} />
         <Route path="shablonlar" element={<AdminTemplates />} />
         <Route path="vazifalar" element={<PageStub title="Barcha vazifalar" owner="Azizbek" />} />
-        <Route path="ish-vaqtlari" element={<PageStub title="Ish vaqtlari" owner="Asadbek" />} />
+        <Route path="ish-vaqtlari" element={<AdminTime />} />
         <Route
           path="foydalanuvchilar"
           element={<PageStub title="Foydalanuvchilar" owner="Ibrohim" />}
@@ -114,13 +116,7 @@ export default function App() {
         path="/ish"
         element={
           <RequireRole role="xodim">
-            <StubPage
-              title="Mening kunim"
-              owner="Asadbek"
-              home="/"
-              homeLabel="Bosh sahifaga"
-              withSession
-            />
+            <MyDay />
           </RequireRole>
         }
       />
