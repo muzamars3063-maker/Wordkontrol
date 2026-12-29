@@ -23,7 +23,7 @@ import {
   updateTask,
 } from '../../lib/tasks.js';
 
-function useActiveCompany(user) {
+function useActiveCompany(user, notify) {
   const [companies, setCompanies] = useState([]);
   const [companyId, setCompanyId] = useState(user?.companyId || '');
 
@@ -35,11 +35,11 @@ function useActiveCompany(user) {
           setCompanies(list);
           setCompanyId((prev) => prev || list[0]?.id || '');
         })
-        .catch(() => {});
+        .catch(() => notify("Kompaniyalarni yuklab bo'lmadi.", 'error'));
     } else {
       setCompanyId(user.companyId || '');
     }
-  }, [user]);
+  }, [user, notify]);
 
   return { companies, companyId, setCompanyId };
 }
@@ -76,12 +76,15 @@ function KpiCard({ label, value, badge, badgeTone = 'neutral', icon }) {
 
 export default function TasksBoard() {
   const { user } = useAuth();
-  const { companies, companyId, setCompanyId } = useActiveCompany(user);
 
+  const [toast, setToast] = useState(null);
+  const notify = useCallback((message, tone = 'ok') => {
+    setToast({ message, tone, id: Date.now() });
+  }, []);
+  const { companies, companyId, setCompanyId } = useActiveCompany(user, notify);
   const [members, setMembers] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState(null);
   const [showCancelled, setShowCancelled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -95,10 +98,6 @@ export default function TasksBoard() {
 
   const canManage = isManager(user);
   const isEmployee = user?.role === 'xodim';
-
-  const notify = useCallback((message, tone = 'ok') => {
-    setToast({ message, tone, id: Date.now() });
-  }, []);
 
   useEffect(() => {
     if (!toast) return undefined;

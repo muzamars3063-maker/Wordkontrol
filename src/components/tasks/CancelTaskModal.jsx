@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useEscape } from './useEscape.js';
 import { Button, buttonClass } from '../ui.jsx';
 
 const CANCEL_TEXT = {
@@ -16,6 +17,8 @@ export default function CancelTaskModal({ open, task, onClose, onConfirm, text =
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEscape(open, onClose);
 
   useEffect(() => {
     if (!open) return;

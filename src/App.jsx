@@ -14,7 +14,7 @@ import NotFound from './pages/NotFound.jsx';
 import AdminOverview from './pages/admin/AdminOverview.jsx';
 import AdminTemplates from './pages/admin/AdminTemplates.jsx';
 import AdminTasks from './pages/admin/AdminTasks.jsx';
-import AdminTime from './pages/admin/AdminTime.jsx';
+import AdminTime from './pages/time/AdminTime.jsx';
 import AdminUsers from './pages/admin/AdminUsers.jsx';
 import AdminCompanies from './pages/admin/AdminCompanies.jsx';
 import AdminPointRules from './pages/admin/AdminPointRules.jsx';
@@ -26,7 +26,7 @@ import TasksList from './pages/tasks/TasksList.jsx';
 import TaskDetail from './pages/company/TaskDetail.jsx';
 import TeamPage from './pages/company/TeamPage.jsx';
 import Rating from './pages/company/Rating.jsx';
-import MyDay from './pages/company/MyDay.jsx';
+import MyDay from './pages/time/MyDay.jsx';
 import Subscription from './pages/billing/Subscription.jsx';
 import Goals from './pages/goals/Goals.jsx';
 
@@ -76,6 +76,7 @@ export default function App() {
         <Route path="doska" element={<TasksBoard />} />
         <Route path="doska/royxat" element={<TasksList />} />
         <Route path="vazifa/:id" element={<TaskDetail />} />
+        <Route path="ish-vaqtlari" element={<AdminTime />} />
         <Route path="jamoa" element={<TeamPage />} />
         <Route path="maqsadlar" element={<Goals />} />
         <Route path="reyting" element={<Rating />} />

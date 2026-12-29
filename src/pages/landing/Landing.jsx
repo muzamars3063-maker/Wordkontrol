@@ -6,7 +6,7 @@ import { Avatar, Badge, SectionShell, buttonClass } from '../../components/ui.js
 import Tariffs from './Tariffs.jsx';
 import MuammoYechim from '../../components/landing/sections/MuammoYechim.jsx';
 import HowItWorks from '../../components/landing/HowItWorks.jsx';
-import KimlarUchun from '../../components/landing/sections/KimlarUchun.jsx';
+import KimlarUchun from '../../components/landing/KimlarUchun.jsx';
 import Telefonda from '../../components/landing/sections/Telefonda.jsx';
 import SavolJavob from '../../components/landing/sections/SavolJavob.jsx';
 import Jamoa from '../../components/landing/sections/Jamoa.jsx';

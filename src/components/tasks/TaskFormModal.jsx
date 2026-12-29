@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useEscape } from './useEscape.js';
 import { ROLE_LABELS } from '../../lib/roles.js';
 import { Button } from '../ui.jsx';
 import {
@@ -28,6 +29,8 @@ export default function TaskFormModal({
   const [busy, setBusy] = useState(false);
 
   const allTargets = workersOf(members);
+
+  useEscape(open, onClose);
 
   useEffect(() => {
     if (!open) return;

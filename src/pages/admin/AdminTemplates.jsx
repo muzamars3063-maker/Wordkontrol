@@ -27,7 +27,7 @@ export default function AdminTemplates() {
         setCompanies(list);
         if (list[0]?.id) setCompanyId(list[0].id);
       })
-      .catch(() => {});
+      .catch(() => setFeedback({ tone: 'error', message: "Kompaniyalarni yuklab bo'lmadi." }));
   }, []);
 
   useEffect(() => {

@@ -11,6 +11,7 @@ const PANEL_GROUPS = [
       { to: '/panel', label: 'Panel', icon: LayoutDashboard, end: true, roles: ['direktor'] },
       { to: '/panel/doska', label: 'Vazifalar', icon: ClipboardList },
       { to: '/panel/maqsadlar', label: 'Maqsadlar', short: 'Maqsad', icon: Target },
+      { to: '/panel/ish-vaqtlari', label: 'Ish vaqtlari', short: 'Vaqt', icon: Clock },
     ],
   },
   {

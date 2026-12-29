@@ -4,7 +4,7 @@ import { useTaskMove } from '../../components/tasks/useTaskMove.jsx';
 import { isManager } from '../../lib/roles.js';
 import TaskFormModal from '../../components/tasks/TaskFormModal.jsx';
 import CancelTaskModal from '../../components/tasks/CancelTaskModal.jsx';
-import { Button, Select, buttonClass } from '../../components/ui.jsx';
+import { Button, Pagination, Select, buttonClass } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import {
   LEVEL_MAP,
@@ -31,6 +31,8 @@ import {
 const SELECT_CLASS =
   'rounded-lg border border-[var(--border)] bg-[var(--panel-soft)] px-3 py-2 text-xs font-medium text-[var(--text)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] sm:text-sm';
 
+const PAGE_SIZE = 8;
+
 export default function TasksList() {
   const { user } = useAuth();
   const [companies, setCompanies] = useState([]);
@@ -44,6 +46,7 @@ export default function TasksList() {
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [dueFilter, setDueFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [page, setPage] = useState(1);
 
   const [formState, setFormState] = useState({ open: false, mode: 'create', task: null });
   const [cancelState, setCancelState] = useState({ open: false, task: null });
@@ -69,11 +72,11 @@ export default function TasksList() {
           setCompanies(list);
           setCompanyId((prev) => prev || list[0]?.id || '');
         })
-        .catch(() => {});
+        .catch(() => notify("Kompaniyalarni yuklab bo'lmadi.", 'error'));
     } else {
       setCompanyId(user.companyId || '');
     }
-  }, [user]);
+  }, [user, notify]);
 
   useEffect(() => {
     if (!companyId) {
@@ -115,6 +118,10 @@ export default function TasksList() {
     });
     return sortTasksOverdueFirst(filtered);
   }, [tasks, search, assigneeFilter, dueFilter, statusFilter]);
+
+  useEffect(() => setPage(1), [companyId, search, assigneeFilter, dueFilter, statusFilter]);
+  const pages = Math.max(1, Math.ceil(visibleTasks.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
 
   const overdueCount = useMemo(
     () => tasks.filter((task) => isTaskOverdue(task)).length,
@@ -323,7 +330,7 @@ export default function TasksList() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {visibleTasks.map((task) => {
+                {visibleTasks.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((task) => {
                   const overdue = isTaskOverdue(task);
                   const late = overdueDays(task);
                   const level = LEVEL_MAP[task.level] ?? LEVEL_MAP.medium;
@@ -460,6 +467,8 @@ export default function TasksList() {
           </div>
         )}
       </section>
+
+      <Pagination page={current} pages={pages} onChange={setPage} />
 
       <TaskFormModal
         open={formState.open}

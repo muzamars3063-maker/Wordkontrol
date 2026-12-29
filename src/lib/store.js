@@ -57,7 +57,7 @@ function scopedQuery(name) {
   const base = collection(db, name);
   if (!scope || scope.role === 'admin' || GLOBAL_COLLECTIONS.has(name)) return base;
   const filters = [where('companyId', '==', scope.companyId)];
-  if (name === 'timeEntries' && (scope.role === 'xodim' || scope.role === 'mehmon')) {
+  if ((name === 'timeEntries' || name === 'workSessions') && (scope.role === 'xodim' || scope.role === 'mehmon')) {
     filters.push(where('uid', '==', scope.uid));
   }
   if (scope.role === 'mehmon' && GUEST_OWN_FIELD[name]) {

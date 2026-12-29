@@ -271,6 +271,37 @@ service cloud.firestore {
     }
 
     // ---------- Ish vaqti ----------
+    // Ish seansi. Boshlanish vaqti serverniki bilan solishtiriladi, tugagan seans o'zgarmaydi.
+    match /workSessions/{id} {
+      function nearNow(ms) {
+        return ms is int && ms >= request.time.toMillis() - 300000 && ms <= request.time.toMillis() + 300000;
+      }
+      function limit() { return resource.data.start + 43200000; }
+      allow read: if isAdmin()
+        || isManager(resource.data.companyId)
+        || (inCompany(resource.data.companyId) && resource.data.uid == request.auth.uid);
+      allow create: if inCompany(request.resource.data.companyId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'companyId', 'start', 'end', 'pausedAt', 'breaks'])
+        && nearNow(request.resource.data.start)
+        && request.resource.data.end == null
+        && request.resource.data.pausedAt == null
+        && request.resource.data.breaks == [];
+      allow update: if inCompany(resource.data.companyId)
+        && resource.data.uid == request.auth.uid
+        && resource.data.end == null
+        && changed().hasOnly(['end', 'pausedAt', 'breaks'])
+        && request.resource.data.breaks is list
+        && request.resource.data.breaks.size() >= resource.data.breaks.size()
+        && (request.resource.data.pausedAt == null
+          || request.resource.data.pausedAt == resource.data.pausedAt
+          || nearNow(request.resource.data.pausedAt))
+        && (request.resource.data.end == null
+          || (request.resource.data.end <= limit()
+            && (nearNow(request.resource.data.end) || request.resource.data.end == limit())
+            && request.resource.data.end <= request.time.toMillis() + 300000));
+      allow delete: if isAdmin();
+    }
     match /timeEntries/{id} {
       allow read: if isAdmin()
         || isManager(resource.data.companyId)

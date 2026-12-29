@@ -110,7 +110,7 @@ export default function TaskCard({
         </span>
         {overdue ? (
           <span className="inline-flex items-center rounded-md border border-[var(--danger)] bg-[var(--danger-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--danger)]">
-            Kechikkan ({lateDays}k)
+            Kechikkan · {lateDays} kun
           </span>
         ) : task.dueDate ? (
           <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--panel-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
