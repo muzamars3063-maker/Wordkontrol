@@ -11,6 +11,7 @@ import AdminOverview from './pages/admin/AdminOverview.jsx';
 import AdminTemplates from './pages/admin/AdminTemplates.jsx';
 import TasksBoard from './pages/tasks/TasksBoard.jsx';
 import TasksList from './pages/tasks/TasksList.jsx';
+import Panel from './components/panel.jsx';
 import StubPage from './pages/StubPage.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -100,13 +101,7 @@ export default function App() {
         path="/panel"
         element={
           <RequireRole role="direktor">
-            <StubPage
-              title="Direktor paneli va katta ekran"
-              owner="Ismatilla"
-              home="/"
-              homeLabel="Bosh sahifaga"
-              withSession
-            />
+            <Panel />
           </RequireRole>
         }
       />
