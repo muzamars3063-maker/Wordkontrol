@@ -1,3 +1,4 @@
+import KimlarUchun from '../../components/landing/KimlarUchun.jsx';
 import { Link } from 'react-router-dom';
 import LandingHeader from '../../components/landing/LandingHeader.jsx';
 import LandingFooter from '../../components/landing/LandingFooter.jsx';
@@ -10,7 +11,7 @@ import { Brand, SectionShell, buttonClass } from '../../components/ui.jsx';
 const BLOCKS = [
   { id: 'muammo-va-yechim', eyebrow: 'Muammo va yechim', title: 'Nima uchun kerak?', owner: 'Azizbek' },
   { id: 'qanday-ishlaydi', eyebrow: 'Qanday ishlaydi', title: "To'rt qadamda ishlaydi", owner: 'Muhammadsoli' },
-  { id: 'kimlar-uchun', eyebrow: 'Kimlar uchun', title: 'Kafedra jamoalari uchun', owner: 'Asadbek' },
+  { id: 'kimlar-uchun', eyebrow: 'Kimlar uchun', title: 'Kafedra jamoalari uchun' },
   { id: 'telefonda', eyebrow: 'Telefonda', title: 'Telefoningizda ham qulay', owner: 'Ibrohim' },
   { id: 'tariflar', eyebrow: 'Tariflar', title: 'Obuna va narxlar', owner: 'Mubina' },
   { id: 'savol-javob', eyebrow: 'Savol-javob', title: "Ko'p so'raladigan savollar", owner: 'Kamronbek' },
@@ -120,6 +121,8 @@ export default function Landing() {
         >
           {block.id === 'qanday-ishlaydi' ? (
             <HowItWorks />
+          ) : block.id === 'kimlar-uchun' ? (
+            <KimlarUchun />
           ) : (
             <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] p-8 text-sm leading-relaxed text-[var(--muted)]">
               Bu blok hozircha bo'sh. Uni{' '}
