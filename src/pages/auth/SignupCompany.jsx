@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AuthShell from '../../components/AuthShell.jsx';
 import { Button, Field, SelectField } from '../../components/ui.jsx';
 import { homeForRole, useAuth } from '../../lib/auth.jsx';
@@ -34,15 +34,11 @@ export default function SignupCompany() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) {
-    return <Navigate to={homeForRole(user.role)} replace />;
-  }
-
   function update(field) {
     return (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
   }
 
-  function validate() {
+  function validate(form) {
     const next = {};
     if (form.companyName.trim().length < 2) next.companyName = 'Kompaniya nomini kiriting.';
     if (form.directorName.trim().length < 2) next.directorName = 'Direktor ismini kiriting.';
@@ -55,7 +51,17 @@ export default function SignupCompany() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
-    if (!validate()) return;
+    // Brauzer o'zi to'ldirgan qiymat holatga tushmay qolishi mumkin, shuning uchun maydonning o'zidan olinadi.
+    const fields = event.currentTarget.elements;
+    const form = {
+      companyName: fields['company-name'].value,
+      industry: fields['company-industry'].value,
+      directorName: fields['director-name'].value,
+      email: fields['signup-email'].value,
+      password: fields['signup-password'].value,
+    };
+    setForm(form);
+    if (!validate(form)) return;
     setBusy(true);
     try {
       const profile = await signupCompany({
@@ -86,6 +92,14 @@ export default function SignupCompany() {
         </>
       }
     >
+      {user ? (
+        <p className="mb-5 rounded-xl bg-[var(--accent-soft)] px-4 py-3 text-sm">
+          Siz hozir {user.name} bo'lib kirgansiz. Yangi kompaniya ochsangiz, uning direktori bo'lib kirasiz.{' '}
+          <Link to={homeForRole(user.role)} className="font-semibold underline underline-offset-4">
+            Panelga qaytish
+          </Link>
+        </p>
+      ) : null}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Field
           id="company-name"
