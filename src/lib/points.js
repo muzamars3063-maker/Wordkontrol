@@ -182,6 +182,13 @@ export function formatPoints(value) {
 export async function sendThanks(fromUser, toUid, message, companyId) {
   if (fromUser.uid === toUid) throw new Error("O'zingizga rahmat ayta olmaysiz.");
   const now = new Date().toISOString();
+  // Ikki kishi bir-biriga ketma-ket rahmat aytib ball yig'masin.
+  const today = new Date().toDateString();
+  const already = await listDocs(
+    'thanks',
+    (item) => item.fromUid === fromUser.uid && item.toUid === toUid && new Date(item.createdAt).toDateString() === today
+  );
+  if (already.length) throw new Error('Bu odamga bugun rahmat aytgansiz. Ertaga yana ayta olasiz.');
   const bonus = rulePoints(await listDocs('pointRules'), 'pr-thanks');
   const id = newId('thanks');
 
@@ -223,5 +230,6 @@ export function buildLeaderboard(users, history) {
       points: totals.get(user.uid) ?? 0,
     }))
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
-    .map((row, index) => ({ ...row, place: index + 1 }));
+    // Ball teng bo'lsa, o'rin ham teng.
+    .map((row, index, rows) => ({ ...row, place: rows.findIndex((item) => item.points === row.points) + 1 }));
 }
