@@ -7,7 +7,7 @@ import {
 } from '../../lib/tasks.js';
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]';
+  'w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg-secondary)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]';
 
 export default function TaskFormModal({
   open,
@@ -89,7 +89,7 @@ export default function TaskFormModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-[16px] border border-[var(--border)] bg-[var(--panel)] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -199,7 +199,7 @@ export default function TaskFormModal({
             </select>
 
             {isAssignAll ? (
-              <p className="rounded-lg border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 text-xs font-medium text-[#b4b0ff]">
+              <p className="rounded-[10px] border border-[#6366F1]/30 bg-[var(--accent-soft)] px-3 py-2 text-xs font-medium text-[#a5b4fc]">
                 "Hammaga" tanlandi: har bir xodim uchun alohida vazifa kartasi ochiladi (jami{' '}
                 {allTargets.length} ta).
               </p>

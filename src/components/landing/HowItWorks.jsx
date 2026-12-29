@@ -7,7 +7,7 @@ const STEPS = [
     key: 'todo',
     number: '01',
     title: 'Yangi',
-    dot: '#8c8ca1',
+    dot: '#71717A',
     desc: "Direktor vazifa ochadi: kimga, muddat va daraja belgilanadi.",
     badge: 'Yangi vazifa',
     hint: 'Aziza · 10 ball',
@@ -16,7 +16,7 @@ const STEPS = [
     key: 'doing',
     number: '02',
     title: 'Ishda',
-    dot: '#635bff',
+    dot: '#6366F1',
     desc: "Xodim kartani barmoq yoki sichqoncha bilan \"Ishda\" ustuniga suradi.",
     badge: 'Bajarilmoqda',
     hint: "Boshqa ekranda ham ko'chdi",
@@ -25,7 +25,7 @@ const STEPS = [
     key: 'review',
     number: '03',
     title: 'Tekshiruvda',
-    dot: '#f59e0b',
+    dot: '#F59E0B',
     desc: "Ish tugagach karta tekshiruvga yuboriladi. Xodim uni o'zi yopa olmaydi.",
     badge: 'Kutilmoqda',
     hint: 'Direktor tekshirmoqda',
@@ -34,7 +34,7 @@ const STEPS = [
     key: 'done',
     number: '04',
     title: 'Qabul qilindi',
-    dot: '#10b981',
+    dot: '#22C55E',
     desc: "Direktor tasdiqlaydi — vazifa yakunlanadi va ball darhol yoziladi.",
     badge: 'Tasdiqlandi',
     hint: "+10 ball qo'shildi",
@@ -71,14 +71,14 @@ export default function HowItWorks() {
               key={step.key}
               type="button"
               onClick={() => setActiveIndex(index)}
-              className={`rounded-xl border p-4 text-left transition ${
+              className={`rounded-[16px] border p-5 text-left transition ${
                 active
-                  ? 'border-[var(--accent)] bg-[var(--panel)] shadow-[0_0_24px_rgba(99,91,255,0.18)] ring-1 ring-[var(--accent)]/40'
-                  : 'border-[var(--border)] bg-[var(--panel)]/60 hover:border-[var(--accent)]/45'
+                  ? 'border-[#6366F1] bg-[var(--panel)] ring-1 ring-[#6366F1]/40'
+                  : 'border-[var(--border)] bg-[var(--panel)]/70 hover:border-[#6366F1]/45'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold tracking-widest text-[#9a95ff]">
+                <span className="text-[12px] font-semibold tracking-widest text-[#a5b4fc]">
                   {step.number}
                 </span>
                 <span
@@ -87,8 +87,8 @@ export default function HowItWorks() {
                   style={{ backgroundColor: step.dot }}
                 />
               </div>
-              <h3 className="mt-2 text-base font-extrabold text-[var(--text)]">{step.title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{step.desc}</p>
+              <h3 className="mt-2.5 text-[18px] font-semibold text-[var(--text)]">{step.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">{step.desc}</p>
             </button>
           );
         })}
@@ -130,11 +130,11 @@ export default function HowItWorks() {
                 <div className="relative mt-3 flex flex-1 items-center justify-center rounded-lg border border-dashed border-[var(--border)] p-2">
                   {index === activeIndex ? (
                     <div
-                      className={`w-full rounded-lg border border-[var(--accent)] bg-[#14141f] p-3 shadow-[0_12px_30px_rgba(99,91,255,0.22)] transition-all duration-500 ${
+                      className={`w-full rounded-[12px] border border-[#6366F1] bg-[#1C1C1C] p-3.5 shadow-[0_12px_30px_rgba(99,102,241,0.22)] transition-all duration-500 ${
                         activeIndex === 1 || activeIndex === 2 ? 'rotate-[2deg]' : 'rotate-0'
                       }`}
                     >
-                      <span className="inline-flex rounded-md border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[#b4b0ff]">
+                      <span className="inline-flex rounded-md border border-[#6366F1]/30 bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[#a5b4fc]">
                         {step.badge}
                       </span>
                       <p className="mt-1.5 text-sm font-extrabold leading-snug text-[var(--text)]">

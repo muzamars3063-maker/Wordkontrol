@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, buttonClass } from '../../components/ui.jsx';
+import { Badge, Button, Pagination, buttonClass } from '../../components/ui.jsx';
 import {
   PLAN_LABELS,
   PRO_PRICE_PER_EMPLOYEE,
@@ -13,27 +13,22 @@ const CHART_BARS = [38, 52, 46, 61, 68, 57, 76, 82, 65, 79, 92, 74];
 const ALERT_BARS = [18, 26, 22, 34, 48, 29, 24, 38, 55, 31, 41, 20];
 
 function StatCard({ label, value, badge, badgeTone = 'ok', icon }) {
-  const tone =
-    badgeTone === 'ok'
-      ? 'border-emerald-500/25 bg-emerald-500/15 text-emerald-400'
-      : badgeTone === 'accent'
-        ? 'border-[#635bff]/30 bg-[#635bff]/15 text-[#a9a4ff]'
-        : 'border-rose-500/25 bg-rose-500/15 text-rose-400';
+  const variant = badgeTone === 'ok' ? 'success' : badgeTone === 'accent' ? 'accent' : 'error';
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+    <div className="rounded-[16px] border border-[var(--border)] bg-[var(--panel)] p-6">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-[var(--muted)]">{label}</p>
+        <p className="text-[12px] font-medium text-[var(--text-secondary)]">{label}</p>
         <span className="text-[var(--muted)]">{icon}</span>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-2">
-        <p className="text-2xl font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">
+      <div className="mt-4 flex items-end justify-between gap-2">
+        <p className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-[32px] sm:leading-none">
           {value}
         </p>
         {badge ? (
-          <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tone}`}>
+          <Badge variant={variant} className="shrink-0">
             {badge}
-          </span>
+          </Badge>
         ) : null}
       </div>
     </div>
@@ -45,6 +40,10 @@ export default function AdminOverview() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [chartMode, setChartMode] = useState('activity');
+  const [query, setQuery] = useState('');
+  const [planFilter, setPlanFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,21 +92,35 @@ export default function AdminOverview() {
   const peakIndex = chartMode === 'activity' ? 10 : 8;
   const proShare = totals.companies > 0 ? Math.round((totals.proCompanies / totals.companies) * 100) : 0;
 
+  const filteredCompanies = companies.filter((company) => {
+    if (planFilter !== 'all' && company.plan !== planFilter) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return [company.name, company.industry, company.directorName]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredCompanies.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedCompanies = filteredCompanies.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Vektor-uslubidagi bosh qism */}
+    <div className="flex flex-col gap-8">
+      {/* Main Heading */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-[40px] sm:leading-[1.15]">
             Umumiy holat
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
+          <p className="mt-2 text-sm text-[var(--text-secondary)] sm:text-base">
             Kompaniyalar, odamlar, vazifalar va oylik tushum bo'yicha real-vaqt ko'rsatkichlar.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {demo ? (
-            <span className="rounded-lg border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs font-semibold text-[#b4b0ff]">
+            <span className="rounded-[10px] border border-[#6366F1]/30 bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs font-semibold text-[#a5b4fc]">
               Demo rejim
             </span>
           ) : null}
@@ -217,9 +230,9 @@ export default function AdminOverview() {
                     height: `${height}%`,
                     background:
                       idx === peakIndex
-                        ? 'linear-gradient(180deg, #746cff 0%, #5b52f5 100%)'
-                        : '#2a2658',
-                    boxShadow: idx === peakIndex ? '0 0 22px rgba(99, 91, 255, 0.45)' : 'none',
+                        ? 'linear-gradient(180deg, #818cf8 0%, #6366F1 100%)'
+                        : '#252547',
+                    boxShadow: idx === peakIndex ? '0 0 22px rgba(99, 102, 241, 0.45)' : 'none',
                   }}
                 />
               ))}
@@ -238,7 +251,7 @@ export default function AdminOverview() {
         <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[var(--text)]">So'nggi faollik</h2>
-            <Link to="/vazifalar/royxat" className="text-xs font-semibold text-[#9a95ff] hover:underline">
+            <Link to="/vazifalar/royxat" className="text-xs font-semibold text-[#a5b4fc] hover:underline">
               Barchasi
             </Link>
           </div>
@@ -265,50 +278,75 @@ export default function AdminOverview() {
         </section>
       </div>
 
-      {/* Faol kompaniyalar jadvali */}
-      <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
-          <h2 className="text-base font-bold text-[var(--text)]">Faol kompaniyalar</h2>
-          <span className="text-xs text-[var(--muted)]">Jami {companies.length} ta</span>
+      {/* Faol kompaniyalar jadvali + search/filter + pagination */}
+      <section className="overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--panel)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-6 py-4">
+          <h2 className="text-[18px] font-semibold text-[var(--text)]">Faol kompaniyalar</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Kompaniya qidirish..."
+              className="h-9 rounded-[10px] border border-[var(--border)] bg-[var(--bg-secondary)] px-3 text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+            />
+            <select
+              aria-label="Tarif filtri"
+              value={planFilter}
+              onChange={(e) => {
+                setPlanFilter(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 rounded-[10px] border border-[var(--border)] bg-[var(--panel-soft)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--accent)]"
+            >
+              <option value="all">Barcha tariflar</option>
+              <option value="pro">Pro</option>
+              <option value="free">Bepul</option>
+            </select>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--bg)]/60 text-[11px] uppercase tracking-wider text-[var(--muted)]">
-                <th className="px-5 py-3 font-semibold">Kompaniya</th>
-                <th className="px-5 py-3 font-semibold">Direktor</th>
-                <th className="px-5 py-3 font-semibold">Odamlar</th>
-                <th className="px-5 py-3 font-semibold">Tarif</th>
-                <th className="px-5 py-3 font-semibold">Ochilgan</th>
+              <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[12px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                <th className="px-6 py-3.5">Kompaniya</th>
+                <th className="px-6 py-3.5">Direktor</th>
+                <th className="px-6 py-3.5">Odamlar</th>
+                <th className="px-6 py-3.5">Tarif</th>
+                <th className="px-6 py-3.5">Ochilgan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
-              {companies.slice(0, 8).map((company) => (
-                <tr key={company.id} className="transition hover:bg-[var(--panel-soft)]/50">
-                  <td className="px-5 py-3.5">
+              {pagedCompanies.map((company) => (
+                <tr key={company.id} className="transition hover:bg-[var(--panel-soft)]/60">
+                  <td className="px-6 py-4">
                     <p className="font-semibold text-[var(--text)]">{company.name}</p>
                     <p className="text-xs text-[var(--muted)]">{company.industry ?? '—'}</p>
                   </td>
-                  <td className="px-5 py-3.5 text-[var(--muted)]">{company.directorName ?? '—'}</td>
-                  <td className="px-5 py-3.5 font-medium text-[var(--text)]">{company.people}</td>
-                  <td className="px-5 py-3.5">
-                    <span
-                      className={`inline-flex rounded-md border px-2.5 py-0.5 text-[11px] font-bold ${
-                        company.plan === 'pro'
-                          ? 'border-emerald-500/25 bg-emerald-500/15 text-emerald-400'
-                          : 'border-[var(--border)] bg-[var(--panel-soft)] text-[var(--muted)]'
-                      }`}
-                    >
+                  <td className="px-6 py-4 text-[var(--text-secondary)]">{company.directorName ?? '—'}</td>
+                  <td className="px-6 py-4 font-medium text-[var(--text)]">{company.people}</td>
+                  <td className="px-6 py-4">
+                    <Badge variant={company.plan === 'pro' ? 'success' : 'neutral'}>
                       {PLAN_LABELS[company.plan] ?? company.plan}
-                    </span>
+                    </Badge>
                   </td>
-                  <td className="px-5 py-3.5 text-[var(--muted)]">{formatDate(company.createdAt)}</td>
+                  <td className="px-6 py-4 text-[var(--muted)]">{formatDate(company.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={filteredCompanies.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+        />
       </section>
     </div>
   );

@@ -42,7 +42,7 @@ export default function CancelTaskModal({ open, task, onClose, onConfirm }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-6 shadow-2xl"
+        className="w-full max-w-md rounded-[16px] border border-[var(--border)] bg-[var(--panel)] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="cancel-task-title" className="text-xl font-extrabold tracking-tight">
@@ -64,7 +64,7 @@ export default function CancelTaskModal({ open, task, onClose, onConfirm }) {
               placeholder="Masalan: Tadbir boshqa kunga ko'chirildi..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)]/60 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+              className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg-secondary)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)] focus:border-[#EF4444] focus:ring-2 focus:ring-[#EF4444]/20"
               autoFocus
             />
           </div>

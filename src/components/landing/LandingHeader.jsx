@@ -17,7 +17,7 @@ export default function LandingHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-3">
+      <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-3.5 sm:px-8">
         <Link to="/" className="shrink-0" aria-label="birga bosh sahifa">
           <Brand />
         </Link>

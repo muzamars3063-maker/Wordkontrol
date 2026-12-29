@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Brand } from '../ui.jsx';
+import { Avatar, Badge, Brand, IconButton } from '../ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 
 // Admin panel menyusi. Har bir bo'limning egasi alohida.
@@ -15,15 +15,7 @@ export const ADMIN_MENU = [
   { to: '/admin/elonlar', label: "E'lonlar va jurnal", owner: 'Ismatilla', group: 'platform' },
 ];
 
-function initials(name) {
-  const parts = (name || 'A').trim().split(/\s+/);
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() || '')
-    .join('');
-}
-
-function MenuDot({ to }) {
+function MenuIcon({ to }) {
   const map = {
     '/admin': (
       <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -82,7 +74,8 @@ function MenuDot({ to }) {
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const workspaceMenu = ADMIN_MENU.filter((i) => i.group === 'workspace');
   const platformMenu = ADMIN_MENU.filter((i) => i.group === 'platform');
@@ -92,33 +85,56 @@ export default function AdminLayout() {
     navigate('/kirish', { replace: true });
   }
 
+  function renderAdminLink(item) {
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        title={`${item.label} — ${item.owner}`}
+        onClick={() => setMobileOpen(false)}
+        className={({ isActive }) =>
+          `flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition ${
+            collapsed ? 'lg:justify-center lg:px-0' : ''
+          } ${
+            isActive
+              ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)] [&_svg]:text-[#818cf8]'
+              : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--panel-soft)]/70 hover:text-[var(--text)]'
+          }`
+        }
+      >
+        <MenuIcon to={item.to} />
+        <span className={collapsed ? 'truncate lg:hidden' : 'truncate'}>{item.label}</span>
+      </NavLink>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg)]/95 px-3 backdrop-blur sm:px-5">
-        <button
-          type="button"
-          onClick={() => setSidebarOpen((prev) => !prev)}
-          aria-label="Admin menyusini ochish"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[var(--muted)] hover:text-[var(--text)] lg:hidden"
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-secondary)]/95 px-4 backdrop-blur sm:px-6">
+        <IconButton
+          label="Admin menyusini ochish"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          className="lg:hidden"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
           </svg>
-        </button>
+        </IconButton>
 
         <Link to="/admin" className="shrink-0" aria-label="birga admin bosh sahifa">
           <Brand />
         </Link>
 
-        <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label="Tezkor havolalar">
+        <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Tezkor havolalar">
           <NavLink
             to="/admin"
             end
             className={({ isActive }) =>
-              `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+              `rounded-[10px] px-3.5 py-2 text-sm font-medium transition ${
                 isActive
                   ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)]'
-                  : 'border border-transparent text-[var(--muted)] hover:text-[var(--text)]'
+                  : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text)]'
               }`
             }
           >
@@ -127,10 +143,10 @@ export default function AdminLayout() {
           <NavLink
             to="/admin/shablonlar"
             className={({ isActive }) =>
-              `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+              `rounded-[10px] px-3.5 py-2 text-sm font-medium transition ${
                 isActive
                   ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)]'
-                  : 'border border-transparent text-[var(--muted)] hover:text-[var(--text)]'
+                  : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text)]'
               }`
             }
           >
@@ -138,134 +154,123 @@ export default function AdminLayout() {
           </NavLink>
           <Link
             to="/vazifalar"
-            className="rounded-lg border border-transparent px-3 py-1.5 text-sm font-medium text-[var(--muted)] transition hover:text-[var(--text)]"
+            className="rounded-[10px] border border-transparent px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:text-[var(--text)]"
           >
             Doska
           </Link>
           <Link
             to="/vazifalar/royxat"
-            className="rounded-lg border border-transparent px-3 py-1.5 text-sm font-medium text-[var(--muted)] transition hover:text-[var(--text)]"
+            className="rounded-[10px] border border-transparent px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:text-[var(--text)]"
           >
             Ro'yxat
           </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-2.5">
-          <span className="hidden rounded-lg border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-bold text-[#a9a4ff] sm:inline-flex">
+          <Badge variant="accent" className="hidden sm:inline-flex">
             Admin
-          </span>
+          </Badge>
           <span className="hidden text-xs text-[var(--muted)] lg:inline">
             {user?.name} · {user?.email}
           </span>
-          <div
-            title={user?.name}
-            className="grid h-9 w-9 place-items-center rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-extrabold text-[#b4b0ff]"
-          >
-            {initials(user?.name)}
-          </div>
+          <Avatar name={user?.name || 'Admin'} />
         </div>
       </header>
 
-      <div className="flex min-h-[calc(100vh-3.5rem)]">
-        {sidebarOpen ? (
+      <div className="flex min-h-[calc(100vh-4rem)]">
+        {mobileOpen ? (
           <div
-            className="fixed inset-0 z-30 bg-black/60 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-black/70 lg:hidden"
+            onClick={() => setMobileOpen(false)}
           />
         ) : null}
 
         <aside
-          className={`fixed bottom-0 left-0 top-14 z-30 flex w-60 flex-col border-r border-[var(--border)] bg-[var(--bg)] p-3 transition-transform lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:w-56 lg:translate-x-0 ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          className={`fixed bottom-0 left-0 top-16 z-30 flex flex-col border-r border-[var(--border)] bg-[var(--bg-secondary)] p-3 transition-all duration-200 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:translate-x-0 ${
+            collapsed ? 'w-60 lg:w-[72px]' : 'w-60'
+          } ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
+          <div className="mb-3 hidden items-center justify-between px-2 lg:flex">
+            <span className={collapsed ? 'hidden' : 'text-[12px] font-medium uppercase tracking-wider text-[var(--muted)]'}>
+              Ish maydoni
+            </span>
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              aria-label={collapsed ? 'Yon menyuni kengaytirish' : "Yon menyuni yig'ish"}
+              title={collapsed ? 'Kengaytirish' : "Yig'ish"}
+              className="grid h-7 w-7 place-items-center rounded-[8px] border border-[var(--border)] bg-[var(--panel)] text-[var(--muted)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+              </svg>
+            </button>
+          </div>
+
           <div className="flex flex-1 flex-col gap-5 overflow-y-auto">
             <div>
-              <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]/80">
+              <p className="mb-2 px-3 text-[12px] font-medium uppercase tracking-wider text-[var(--muted)] lg:hidden">
                 Ish maydoni
               </p>
               <nav className="flex flex-col gap-1" aria-label="Admin menyusi">
-                {workspaceMenu.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    title={`Bo'lim egasi: ${item.owner}`}
-                    onClick={() => setSidebarOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
-                        isActive
-                          ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)] [&_svg]:text-[#817cff]'
-                          : 'border border-transparent text-[var(--muted)] hover:bg-[var(--panel-soft)]/70 hover:text-[var(--text)]'
-                      }`
-                    }
-                  >
-                    <MenuDot to={item.to} />
-                    <span className="truncate">{item.label}</span>
-                  </NavLink>
-                ))}
+                {workspaceMenu.map(renderAdminLink)}
               </nav>
             </div>
 
-            <div>
-              <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]/80">
+            <div className="border-t border-[var(--border)] pt-4">
+              <p
+                className={`mb-2 px-3 text-[12px] font-medium uppercase tracking-wider text-[var(--muted)] ${
+                  collapsed ? 'lg:hidden' : ''
+                }`}
+              >
                 Platforma
               </p>
-              <nav className="flex flex-col gap-1">
-                {platformMenu.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    title={`Bo'lim egasi: ${item.owner}`}
-                    onClick={() => setSidebarOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
-                        isActive
-                          ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)] [&_svg]:text-[#817cff]'
-                          : 'border border-transparent text-[var(--muted)] hover:bg-[var(--panel-soft)]/70 hover:text-[var(--text)]'
-                      }`
-                    }
-                  >
-                    <MenuDot to={item.to} />
-                    <span className="truncate">{item.label}</span>
-                  </NavLink>
-                ))}
-              </nav>
+              <nav className="flex flex-col gap-1">{platformMenu.map(renderAdminLink)}</nav>
             </div>
 
-            <div className="mt-auto border-t border-[var(--border)] pt-3">
-              <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]/80">
+            <div className="mt-auto border-t border-[var(--border)] pt-4">
+              <p
+                className={`mb-2 px-3 text-[12px] font-medium uppercase tracking-wider text-[var(--muted)] ${
+                  collapsed ? 'lg:hidden' : ''
+                }`}
+              >
                 Hisob
               </p>
               <Link
                 to="/vazifalar"
-                className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
+                title="Vazifalar doskasi"
+                className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)] ${
+                  collapsed ? 'lg:justify-center lg:px-0' : ''
+                }`}
               >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
                   <rect x="3" y="3" width="7" height="18" rx="1.5" />
                   <rect x="14" y="3" width="7" height="10" rx="1.5" />
                 </svg>
-                Vazifalar doskasi
+                <span className={collapsed ? 'lg:hidden' : ''}>Vazifalar doskasi</span>
               </Link>
               <button
                 type="button"
+                title="Chiqish"
                 onClick={handleLogout}
-                className="mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-[var(--muted)] transition hover:bg-rose-500/10 hover:text-rose-400"
+                className={`mt-1 flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[#EF4444]/15 hover:text-[#f87171] ${
+                  collapsed ? 'lg:justify-center lg:px-0' : ''
+                }`}
               >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                   <polyline points="16 17 21 12 16 7" />
                   <line x1="21" y1="12" x2="9" y2="12" />
                 </svg>
-                Chiqish
+                <span className={collapsed ? 'lg:hidden' : ''}>Chiqish</span>
               </button>
             </div>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 lg:py-7">
-          <div className="mx-auto w-full max-w-[1220px]">
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-[1280px]">
             <Outlet />
           </div>
         </main>

@@ -44,25 +44,25 @@ function useActiveCompany(user) {
 function KpiCard({ label, value, badge, badgeTone = 'neutral', icon }) {
   const toneClass =
     badgeTone === 'ok'
-      ? 'border-emerald-500/25 bg-emerald-500/15 text-emerald-400'
+      ? 'border-[#22C55E]/30 bg-[#22C55E]/15 text-[#4ade80]'
       : badgeTone === 'danger'
-        ? 'border-rose-500/25 bg-rose-500/15 text-rose-400'
+        ? 'border-[#EF4444]/30 bg-[#EF4444]/15 text-[#f87171]'
         : badgeTone === 'accent'
-          ? 'border-[#635bff]/30 bg-[#635bff]/15 text-[#a9a4ff]'
-          : 'border-[var(--border)] bg-[var(--panel-soft)] text-[var(--muted)]';
+          ? 'border-[#6366F1]/30 bg-[var(--accent-soft)] text-[#a5b4fc]'
+          : 'border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text-secondary)]';
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5">
+    <div className="rounded-[16px] border border-[var(--border)] bg-[var(--panel)] p-6">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-[var(--muted)]">{label}</span>
+        <span className="text-[12px] font-medium text-[var(--text-secondary)]">{label}</span>
         <span className="text-[var(--muted)]">{icon}</span>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-2">
-        <span className="text-2xl font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">
+      <div className="mt-4 flex items-end justify-between gap-2">
+        <span className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-[32px] sm:leading-none">
           {value}
         </span>
         {badge ? (
-          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${toneClass}`}>
+          <span className={`rounded-md border px-2 py-0.5 text-[12px] font-medium ${toneClass}`}>
             {badge}
           </span>
         ) : null}
@@ -358,12 +358,12 @@ export default function TasksBoard() {
       onSearchChange={setSearchQuery}
     >
       {/* Sarlavha qatori */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-[40px] sm:leading-[1.15]">
             Vazifalar doskasi
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
+          <p className="mt-2 text-sm text-[var(--text-secondary)] sm:text-base">
             {isEmployee
               ? "O'zingizning kartalaringizni suring. \"Qabul qilindi\" ustunini faqat direktor tasdiqlaydi."
               : "Real-vaqt doska: kartani sichqoncha yoki barmoq bilan ustundan ustunga suring."}
@@ -394,8 +394,8 @@ export default function TasksBoard() {
         </div>
       </div>
 
-      {/* KPI kartochkalar (Vektor uslubida) */}
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* KPI kartochkalar */}
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label="Jami vazifalar"
           value={activeTasks.length}
@@ -482,12 +482,12 @@ export default function TasksBoard() {
                 key={column.key}
                 data-column-key={column.key}
                 aria-label={`${column.label} ustuni`}
-                className={`flex min-h-[26rem] w-[82vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border p-3.5 transition md:w-auto md:max-w-none ${
+                className={`flex min-h-[26rem] w-[82vw] max-w-[320px] shrink-0 snap-start flex-col rounded-[16px] border p-4 transition md:w-auto md:max-w-none ${
                   isLockedDrop
-                    ? 'border-rose-500/70 bg-rose-500/10 ring-2 ring-rose-500/25'
+                    ? 'border-[#EF4444]/70 bg-[#EF4444]/10 ring-2 ring-[#EF4444]/25'
                     : isOver
-                      ? `border-[var(--accent)] ${column.bgSoft} ring-2 ring-[var(--accent)]/25`
-                      : 'border-[var(--border)] bg-[var(--panel)]'
+                      ? `border-[#6366F1] ${column.bgSoft} ring-2 ring-[#6366F1]/25`
+                      : 'border-[var(--border)] bg-[var(--bg-secondary)]'
                 }`}
               >
                 <div className="mb-3.5 flex items-center justify-between gap-2 px-0.5">
@@ -589,7 +589,7 @@ export default function TasksBoard() {
                   <button
                     type="button"
                     onClick={() => handleRestore(task)}
-                    className="mt-2.5 text-xs font-semibold text-[#9a95ff] hover:underline"
+                    className="mt-2.5 text-xs font-semibold text-[#a5b4fc] hover:underline"
                   >
                     Yangi ustuniga qaytarish
                   </button>

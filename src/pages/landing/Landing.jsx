@@ -51,7 +51,7 @@ function HeroPreview() {
           </div>
         </div>
 
-        <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+        <div className="mt-3 rounded-[12px] border border-[var(--border)] bg-[var(--bg-secondary)] p-3.5">
           <div className="flex h-24 items-end gap-2">
             {bars.map((h, i) => (
               <div
@@ -59,8 +59,8 @@ function HeroPreview() {
                 className="flex-1 rounded-t"
                 style={{
                   height: `${h}%`,
-                  background: i === 5 ? '#635bff' : '#2a2658',
-                  boxShadow: i === 5 ? '0 0 18px rgba(99,91,255,0.5)' : 'none',
+                  background: i === 5 ? '#6366F1' : '#252547',
+                  boxShadow: i === 5 ? '0 0 18px rgba(99,102,241,0.45)' : 'none',
                 }}
               />
             ))}
@@ -74,13 +74,13 @@ function HeroPreview() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 pb-16 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:pb-24">
+      <div className="mx-auto grid w-full max-w-[1280px] gap-10 px-4 pb-16 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:pb-24">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
             Kafedra jamoasi loyihasi
           </span>
           <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-            Kafedagi hamma ish <span className="text-[#817cff]">bir joyda</span>
+            Kafedagi hamma ish <span className="text-[#818cf8]">bir joyda</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
             Kim nima qilayapti, telefoningizda ko'rinadi. Vazifalar, ish vaqti, reyting va obuna — bitta sodda panelda.

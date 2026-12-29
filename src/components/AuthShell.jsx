@@ -11,8 +11,8 @@ export default function AuthShell({ title, subtitle, children, footer }) {
           <Link to="/" aria-label="birga bosh sahifa">
             <Brand />
           </Link>
-          <h2 className="mt-10 max-w-sm text-3xl font-extrabold leading-tight">
-            Jamoangiz ishi <span className="text-[#817cff]">bir joyda.</span>
+          <h2 className="mt-10 max-w-sm text-3xl font-bold leading-tight">
+            Jamoangiz ishi <span className="text-[#818cf8]">bir joyda.</span>
           </h2>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--muted)]">
             Kim nima qilayapti, real-vaqt doskada va telefoningizda ko'rinadi.

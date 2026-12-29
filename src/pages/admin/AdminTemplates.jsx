@@ -76,10 +76,10 @@ export default function AdminTemplates() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-[40px] sm:leading-[1.15]">
             Shablonlar
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
+          <p className="mt-2 text-sm text-[var(--text-secondary)] sm:text-base">
             Tayyor vazifalar to'plami: oshxona, do'kon, IT. Bir tugma bilan doskaga qo'shiladi.
           </p>
         </div>
@@ -88,7 +88,7 @@ export default function AdminTemplates() {
         </Link>
       </div>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5">
+      <section className="rounded-[16px] border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
             Maqsadli kompaniya
@@ -141,7 +141,7 @@ export default function AdminTemplates() {
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
+      <section className="overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--panel)]">
         <ul className="divide-y divide-[var(--border)]">
           {TASK_TEMPLATES.map((template) => {
             const expanded = expandedId === template.id;
@@ -167,7 +167,7 @@ export default function AdminTemplates() {
                     <button
                       type="button"
                       onClick={() => setExpandedId(expanded ? null : template.id)}
-                      className="mt-1.5 text-xs font-semibold text-[#9a95ff] hover:underline"
+                      className="mt-1.5 text-xs font-semibold text-[#a5b4fc] hover:underline"
                     >
                       {expanded ? "Ro'yxatni yashirish" : "Vazifalarni ko'rish"}
                     </button>
@@ -190,7 +190,7 @@ export default function AdminTemplates() {
                       return (
                         <div
                           key={task.title}
-                          className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5"
+                          className="rounded-[12px] border border-[var(--border)] bg-[var(--bg-secondary)] p-4"
                         >
                           <p className="text-sm font-bold text-[var(--text)]">{task.title}</p>
                           <p className="mt-1 line-clamp-2 text-xs text-[var(--muted)]">

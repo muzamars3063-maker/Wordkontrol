@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import TasksLayout from '../../components/tasks/TasksLayout.jsx';
 import TaskFormModal from '../../components/tasks/TaskFormModal.jsx';
 import CancelTaskModal from '../../components/tasks/CancelTaskModal.jsx';
-import { Button, buttonClass } from '../../components/ui.jsx';
+import { Button, EmptyState, Pagination, buttonClass } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import {
   LEVEL_MAP,
@@ -26,7 +26,9 @@ import {
 } from '../../lib/tasks.js';
 
 const SELECT_CLASS =
-  'rounded-lg border border-[var(--border)] bg-[var(--panel-soft)] px-3 py-2 text-xs font-medium text-[var(--text)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] sm:text-sm';
+  'rounded-[10px] border border-[var(--border)] bg-[var(--panel-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--text)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]';
+
+const PAGE_SIZE = 8;
 
 export default function TasksList() {
   const { user, firebaseReady } = useAuth();
@@ -41,6 +43,7 @@ export default function TasksList() {
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [dueFilter, setDueFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [page, setPage] = useState(1);
 
   const [formState, setFormState] = useState({ open: false, mode: 'create', task: null });
   const [cancelState, setCancelState] = useState({ open: false, task: null });
@@ -112,6 +115,16 @@ export default function TasksList() {
     });
     return sortTasksOverdueFirst(filtered);
   }, [tasks, search, assigneeFilter, dueFilter, statusFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, assigneeFilter, dueFilter, statusFilter, companyId]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleTasks.length / PAGE_SIZE));
+  const pagedTasks = useMemo(
+    () => visibleTasks.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [visibleTasks, page]
+  );
 
   const overdueCount = useMemo(
     () => tasks.filter((task) => isTaskOverdue(task)).length,
@@ -196,12 +209,12 @@ export default function TasksList() {
       searchValue={search}
       onSearchChange={setSearch}
     >
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-[40px] sm:leading-[1.15]">
             Vazifalar ro'yxati
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
+          <p className="mt-2 text-sm text-[var(--text-secondary)] sm:text-base">
             Qidiruv, odam va muddat bo'yicha filtr. Kechikkan vazifalar har doim tepada turadi.
           </p>
         </div>
@@ -243,14 +256,14 @@ export default function TasksList() {
         </div>
       ) : null}
 
-      <section className="mb-5 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4">
+      <section className="mb-6 rounded-[16px] border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Vazifa nomi, tavsif yoki odam..."
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)]/70 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+            className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg-secondary)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
           />
 
           <select
@@ -305,7 +318,7 @@ export default function TasksList() {
             <button
               type="button"
               onClick={resetFilters}
-              className="font-semibold text-[#9a95ff] hover:underline"
+              className="font-semibold text-[#a5b4fc] hover:underline"
             >
               Filtrlarni tozalash
             </button>
@@ -313,31 +326,45 @@ export default function TasksList() {
         ) : null}
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
+      <section className="overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--panel)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">Yuklanmoqda...</div>
         ) : visibleTasks.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-sm font-semibold text-[var(--text)]">Vazifa topilmadi</p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Qidiruv so'zini yoki filtrlarni o'zgartirib ko'ring.
-            </p>
+          <div className="p-6">
+            <EmptyState
+              title="Vazifa topilmadi"
+              description="Qidiruv so'zini yoki filtrlarni o'zgartirib ko'ring."
+              icon={
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M21 21l-4.35-4.35" strokeLinecap="round" />
+                </svg>
+              }
+              action={
+                hasFilters ? (
+                  <Button variant="outline" onClick={resetFilters}>
+                    Filtrlarni tozalash
+                  </Button>
+                ) : null
+              }
+            />
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--bg)]/60 text-[11px] uppercase tracking-wider text-[var(--muted)]">
-                  <th className="px-4 py-3 font-semibold">Vazifa</th>
-                  <th className="px-4 py-3 font-semibold">Kimga</th>
-                  <th className="px-4 py-3 font-semibold">Muddat</th>
-                  <th className="px-4 py-3 font-semibold">Daraja</th>
-                  <th className="px-4 py-3 font-semibold">Holat</th>
-                  {canManage ? <th className="px-4 py-3 text-right font-semibold">Amal</th> : null}
+                <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[12px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-3.5">Vazifa</th>
+                  <th className="px-4 py-3.5">Kimga</th>
+                  <th className="px-4 py-3.5">Muddat</th>
+                  <th className="px-4 py-3.5">Daraja</th>
+                  <th className="px-4 py-3.5">Holat</th>
+                  {canManage ? <th className="px-4 py-3.5 text-right">Amal</th> : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {visibleTasks.map((task) => {
+                {pagedTasks.map((task) => {
                   const overdue = isTaskOverdue(task);
                   const late = overdueDays(task);
                   const level = LEVEL_MAP[task.level] ?? LEVEL_MAP.medium;
@@ -437,7 +464,7 @@ export default function TasksList() {
                               <button
                                 type="button"
                                 onClick={() => handleRestore(task)}
-                                className="text-xs font-semibold text-[#9a95ff] hover:underline"
+                                className="text-xs font-semibold text-[#a5b4fc] hover:underline"
                               >
                                 Tiklash
                               </button>
@@ -468,6 +495,14 @@ export default function TasksList() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={visibleTasks.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+          </>
         )}
       </section>
 

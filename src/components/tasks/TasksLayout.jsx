@@ -1,18 +1,10 @@
 import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Brand } from '../ui.jsx';
+import { Avatar, Brand, IconButton } from '../ui.jsx';
 import { ROLE_LABELS, homeForRole, useAuth } from '../../lib/auth.jsx';
 
-function initials(name) {
-  const parts = (name || 'U').trim().split(/\s+/);
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() || '')
-    .join('');
-}
-
 function SidebarIcon({ name, active }) {
-  const cls = `h-4 w-4 shrink-0 ${active ? 'text-[#817cff]' : 'text-[var(--muted)]'}`;
+  const cls = `h-4 w-4 shrink-0 ${active ? 'text-[#818cf8]' : 'text-[var(--muted)]'}`;
   switch (name) {
     case 'board':
       return (
@@ -94,7 +86,8 @@ export default function TasksLayout({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const homePath = user ? homeForRole(user.role) : '/';
 
@@ -128,72 +121,79 @@ export default function TasksLayout({
   }
 
   function renderNavLink(item) {
+    const active = item.anchor
+      ? false
+      : item.end
+        ? location.pathname === item.to
+        : location.pathname.startsWith(item.to);
+
+    const cls = `flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition ${
+      collapsed ? 'lg:justify-center lg:px-0' : ''
+    } ${
+      active
+        ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)]'
+        : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--panel-soft)]/70 hover:text-[var(--text)]'
+    }`;
+
     if (item.anchor) {
       return (
         <a
           key={item.label}
           href={item.to}
-          onClick={() => setSidebarOpen(false)}
-          className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
+          title={item.label}
+          onClick={() => setMobileOpen(false)}
+          className={cls}
         >
           <SidebarIcon name={item.icon} active={false} />
-          <span className="truncate">{item.label}</span>
+          <span className={collapsed ? 'truncate lg:hidden' : 'truncate'}>{item.label}</span>
         </a>
       );
     }
-
-    const active = item.end
-      ? location.pathname === item.to
-      : location.pathname.startsWith(item.to);
 
     return (
       <NavLink
         key={item.label}
         to={item.to}
         end={item.end}
-        onClick={() => setSidebarOpen(false)}
-        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
-          active
-            ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)]'
-            : 'border border-transparent text-[var(--muted)] hover:bg-[var(--panel-soft)]/70 hover:text-[var(--text)]'
-        }`}
+        title={item.label}
+        onClick={() => setMobileOpen(false)}
+        className={cls}
       >
         <SidebarIcon name={item.icon} active={active} />
-        <span className="truncate">{item.label}</span>
+        <span className={collapsed ? 'truncate lg:hidden' : 'truncate'}>{item.label}</span>
       </NavLink>
     );
   }
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      {/* Yuqori panel (Vektor uslubida) */}
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg)]/95 px-3 backdrop-blur sm:px-5">
-        <button
-          type="button"
-          onClick={() => setSidebarOpen((prev) => !prev)}
-          aria-label="Menyuni ochish"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[var(--muted)] hover:text-[var(--text)] lg:hidden"
+      {/* Header / Navbar */}
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-secondary)]/95 px-4 backdrop-blur sm:px-6">
+        <IconButton
+          label="Menyuni ochish"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          className="lg:hidden"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
           </svg>
-        </button>
+        </IconButton>
 
         <Link to="/" className="shrink-0" aria-label="birga bosh sahifa">
           <Brand />
         </Link>
 
-        <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label="Yuqori menyu">
+        <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Yuqori menyu">
           {topTabs.map((tab) => (
             <NavLink
               key={tab.label}
               to={tab.to}
               end={tab.end}
               className={({ isActive }) =>
-                `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                `rounded-[10px] px-3.5 py-2 text-sm font-medium transition ${
                   isActive
                     ? 'border border-[var(--border)] bg-[var(--panel-soft)] text-[var(--text)]'
-                    : 'border border-transparent text-[var(--muted)] hover:text-[var(--text)]'
+                    : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text)]'
                 }`
               }
             >
@@ -202,11 +202,11 @@ export default function TasksLayout({
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
+        <div className="ml-auto flex items-center gap-2.5">
           {onSearchChange ? (
             <label className="relative hidden items-center sm:flex">
               <svg
-                className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[var(--muted)]"
+                className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--muted)]"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -220,27 +220,27 @@ export default function TasksLayout({
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Vazifa qidirish..."
-                className="h-9 w-48 rounded-lg border border-[var(--border)] bg-[var(--panel)] pl-9 pr-3 text-xs text-[var(--text)] outline-none transition placeholder:text-[var(--muted)] focus:w-60 focus:border-[var(--accent)] lg:w-60"
+                className="h-9 w-52 rounded-[10px] border border-[var(--border)] bg-[var(--panel)] pl-9 pr-3 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--muted)] focus:w-64 focus:border-[var(--accent)]"
               />
             </label>
           ) : null}
 
           <span
-            className="hidden items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-400 xl:inline-flex"
+            className="hidden items-center gap-1.5 rounded-[10px] border border-[#22C55E]/30 bg-[#22C55E]/15 px-2.5 py-1.5 text-[12px] font-medium text-[#4ade80] xl:inline-flex"
             title={
               firebaseReady
                 ? 'Firestore onSnapshot orqali jonli sinxronizatsiya'
                 : 'Demo rejim: BroadcastChannel orqali tablar jonli yangilanadi'
             }
           >
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#22C55E]" />
             {firebaseReady ? 'Firestore' : 'Jonli'}
           </span>
 
           <Link
             to="/vazifalar/royxat"
             title={overdueCount > 0 ? `${overdueCount} ta kechikkan vazifa` : "Kechikkan vazifa yo'q"}
-            className="relative grid h-9 w-9 place-items-center rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[var(--muted)] transition hover:border-[var(--accent)]/60 hover:text-[var(--text)]"
+            className="relative grid h-9 w-9 place-items-center rounded-[10px] border border-[var(--border)] bg-[var(--panel)] text-[var(--text-secondary)] transition hover:border-[var(--accent)]/60 hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -253,56 +253,70 @@ export default function TasksLayout({
             ) : null}
           </Link>
 
-          {user ? (
-            <div
-              title={`${user.name} · ${ROLE_LABELS[user.role]}`}
-              className="grid h-9 w-9 place-items-center rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-extrabold text-[#b4b0ff]"
-            >
-              {initials(user.name)}
-            </div>
-          ) : null}
+          {user ? <Avatar name={`${user.name} (${ROLE_LABELS[user.role]})`} /> : null}
         </div>
       </header>
 
-      <div className="flex min-h-[calc(100vh-3.5rem)]">
-        {/* Mobil overlay */}
-        {sidebarOpen ? (
+      <div className="flex min-h-[calc(100vh-4rem)]">
+        {mobileOpen ? (
           <div
-            className="fixed inset-0 z-30 bg-black/60 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-black/70 lg:hidden"
+            onClick={() => setMobileOpen(false)}
           />
         ) : null}
 
-        {/* Chap yon menyu */}
+        {/* Collapsible Sidebar */}
         <aside
-          className={`fixed bottom-0 left-0 top-14 z-30 flex w-60 flex-col border-r border-[var(--border)] bg-[var(--bg)] p-3 transition-transform lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:w-56 lg:translate-x-0 ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          className={`fixed bottom-0 left-0 top-16 z-30 flex flex-col border-r border-[var(--border)] bg-[var(--bg-secondary)] p-3 transition-all duration-200 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:translate-x-0 ${
+            collapsed ? 'w-60 lg:w-[72px]' : 'w-60'
+          } ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
+          <div className="mb-3 hidden items-center justify-between px-2 lg:flex">
+            <span className={collapsed ? 'hidden' : 'text-[12px] font-medium uppercase tracking-wider text-[var(--muted)]'}>
+              Ish maydoni
+            </span>
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              aria-label={collapsed ? 'Yon menyuni kengaytirish' : "Yon menyuni yig'ish"}
+              title={collapsed ? 'Kengaytirish' : "Yig'ish"}
+              className="grid h-7 w-7 place-items-center rounded-[8px] border border-[var(--border)] bg-[var(--panel)] text-[var(--muted)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+              </svg>
+            </button>
+          </div>
+
           <div className="flex flex-1 flex-col gap-5 overflow-y-auto">
             <div>
-              <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]/80">
+              <p className="mb-2 px-3 text-[12px] font-medium uppercase tracking-wider text-[var(--muted)] lg:hidden">
                 Ish maydoni
               </p>
               <nav className="flex flex-col gap-1">{workspaceItems.map(renderNavLink)}</nav>
             </div>
 
-            <div>
-              <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]/80">
+            <div className="border-t border-[var(--border)] pt-4">
+              <p
+                className={`mb-2 px-3 text-[12px] font-medium uppercase tracking-wider text-[var(--muted)] ${
+                  collapsed ? 'lg:hidden' : ''
+                }`}
+              >
                 Platforma
               </p>
               <nav className="flex flex-col gap-1">{platformItems.map(renderNavLink)}</nav>
             </div>
 
-            {user?.role === 'admin' && companies.length > 0 ? (
-              <div className="px-1">
-                <p className="mb-1.5 px-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]/80">
+            {!collapsed && user?.role === 'admin' && companies.length > 0 ? (
+              <div className="border-t border-[var(--border)] pt-4">
+                <p className="mb-2 px-2 text-[12px] font-medium uppercase tracking-wider text-[var(--muted)]">
                   Kompaniya
                 </p>
                 <select
                   value={companyId}
                   onChange={(event) => onCompanyChange?.(event.target.value)}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2 text-xs font-medium text-[var(--text)] outline-none focus:border-[var(--accent)]"
+                  className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-xs font-medium text-[var(--text)] outline-none focus:border-[var(--accent)]"
                 >
                   {companies.map((company) => (
                     <option key={company.id} value={company.id}>
@@ -311,42 +325,55 @@ export default function TasksLayout({
                   ))}
                 </select>
               </div>
-            ) : user?.companyName ? (
-              <div className="mx-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 py-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+            ) : !collapsed && user?.companyName ? (
+              <div className="rounded-[12px] border border-[var(--border)] bg-[var(--panel)] p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
                   Kompaniya
                 </p>
-                <p className="mt-0.5 truncate text-xs font-bold text-[var(--text)]">{user.companyName}</p>
+                <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
+                  {user.companyName}
+                </p>
               </div>
             ) : null}
 
-            <div className="mt-auto border-t border-[var(--border)] pt-3">
-              <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]/80">
+            <div className="mt-auto border-t border-[var(--border)] pt-4">
+              <p
+                className={`mb-2 px-3 text-[12px] font-medium uppercase tracking-wider text-[var(--muted)] ${
+                  collapsed ? 'lg:hidden' : ''
+                }`}
+              >
                 Hisob
               </p>
               <Link
                 to="/"
-                className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)]"
+                title="Bosh sahifa"
+                className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--panel-soft)] hover:text-[var(--text)] ${
+                  collapsed ? 'lg:justify-center lg:px-0' : ''
+                }`}
               >
                 <SidebarIcon name="home" active={false} />
-                Bosh sahifa
+                <span className={collapsed ? 'lg:hidden' : ''}>Bosh sahifa</span>
               </Link>
               {user ? (
                 <button
                   type="button"
+                  title="Chiqish"
                   onClick={handleLogout}
-                  className="mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-[var(--muted)] transition hover:bg-rose-500/10 hover:text-rose-400"
+                  className={`mt-1 flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[#EF4444]/15 hover:text-[#f87171] ${
+                    collapsed ? 'lg:justify-center lg:px-0' : ''
+                  }`}
                 >
                   <SidebarIcon name="logout" active={false} />
-                  Chiqish
+                  <span className={collapsed ? 'lg:hidden' : ''}>Chiqish</span>
                 </button>
               ) : null}
             </div>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 lg:py-7">
-          <div className="mx-auto w-full max-w-[1220px]">{children}</div>
+        {/* Main Content (max-w 1280px, 32px desktop padding) */}
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-[1280px]">{children}</div>
         </main>
       </div>
     </div>

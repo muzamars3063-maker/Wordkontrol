@@ -4,19 +4,20 @@
 
 :root {
   color-scheme: dark;
-  --bg: #09090d;
-  --panel: #101016;
-  --panel-soft: #181822;
-  --text: #f4f4f8;
-  --muted: #8c8ca1;
-  --border: #23232f;
-  --accent: #635bff;
-  --accent-strong: #5249f5;
-  --accent-soft: rgba(99, 91, 255, 0.16);
+  --bg: #090909;
+  --bg-secondary: #101010;
+  --panel: #151515;
+  --panel-soft: #1c1c1c;
+  --text: #ffffff;
+  --text-secondary: #a1a1aa;
+  --muted: #71717a;
+  --border: #292929;
+  --accent: #6366f1;
+  --accent-strong: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.14);
   --on-accent: #ffffff;
-  --danger: #f87171;
-  --ok: #34d399;
-  --warn: #fbbf24;
+  --danger: #ef4444;
+  --ok: #22c55e;
 }
 
 * {
@@ -37,7 +38,8 @@ html {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -51,12 +53,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2b2b3a;
+  background: #292929;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3d3d52;
+  background: #3f3f46;
 }
 
 button {

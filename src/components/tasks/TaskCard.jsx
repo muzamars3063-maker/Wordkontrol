@@ -32,14 +32,14 @@ export default function TaskCard({
     <article
       data-task-id={task.id}
       onPointerDown={canDrag && !isOverlay ? onPointerDown : undefined}
-      className={`group select-none rounded-xl border p-3.5 transition ${
+      className={`group select-none rounded-[16px] border p-4 transition ${
         isOverlay
-          ? 'w-64 rotate-[2.5deg] border-[var(--accent)] bg-[#14141f] shadow-[0_18px_40px_rgba(0,0,0,0.65)] ring-2 ring-[var(--accent)]/40'
+          ? 'w-64 rotate-[2.5deg] border-[#6366F1] bg-[#1C1C1C] shadow-[0_20px_48px_rgba(0,0,0,0.75)] ring-2 ring-[#6366F1]/35'
           : isDragging
-            ? 'border-dashed border-[var(--accent)]/50 bg-[var(--accent-soft)]/30 opacity-40'
+            ? 'border-dashed border-[#6366F1]/50 bg-[var(--accent-soft)]/30 opacity-40'
             : overdue
-              ? 'border-rose-500/35 bg-[#12121a] hover:border-rose-400/70'
-              : 'border-[var(--border)] bg-[#12121a] hover:border-[var(--accent)]/55 hover:bg-[#151520]'
+              ? 'border-[#EF4444]/40 bg-[var(--panel)] hover:border-[#EF4444]/75'
+              : 'border-[var(--border)] bg-[var(--panel)] hover:border-[#6366F1]/60 hover:bg-[var(--panel-soft)]'
       } ${canDrag && !isOverlay ? 'cursor-grab active:cursor-grabbing' : ''}`}
       style={canDrag && !isOverlay ? { touchAction: 'none' } : undefined}
     >
@@ -89,26 +89,26 @@ export default function TaskCard({
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold ${level.badgeClass}`}>
+        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${level.badgeClass}`}>
           {level.label} · {task.points} ball
         </span>
         {overdue ? (
-          <span className="inline-flex items-center rounded-md border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-400">
+          <span className="inline-flex items-center rounded-md border border-[#EF4444]/30 bg-[#EF4444]/15 px-2 py-0.5 text-[11px] font-semibold text-[#f87171]">
             Kechikkan ({lateDays}k)
           </span>
         ) : task.dueDate ? (
-          <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--panel-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+          <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--panel-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
             {formatDueDate(task.dueDate)}
           </span>
         ) : null}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)]/80 pt-2.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--accent)]/35 bg-[var(--accent-soft)] text-[10px] font-bold text-[#a9a4ff]">
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[#6366F1]/40 bg-[var(--accent-soft)] text-[10px] font-semibold text-[#a5b4fc]">
             {getInitial(task.assigneeName)}
           </span>
-          <span className="truncate text-[11px] font-medium text-[var(--muted)]">
+          <span className="truncate text-[12px] font-medium text-[var(--text-secondary)]">
             {task.assigneeName || 'Biriktirilmagan'}
           </span>
         </div>

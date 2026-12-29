@@ -23,7 +23,7 @@ const TEAM = [
 export default function LandingFooter() {
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--panel)]">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
         <div>
           <Brand />
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-[var(--muted)]">

@@ -14,10 +14,10 @@ import { ensureDemoData, saveDemoData } from './demo.js';
 
 // Doska ustunlari — asosiy sahifadagi 4 bosqich.
 export const TASK_COLUMNS = [
-  { key: 'todo', label: 'Yangi', dot: '#8c8ca1', bgSoft: 'bg-slate-500/10', ring: 'ring-slate-400/40' },
-  { key: 'doing', label: 'Ishda', dot: '#635bff', bgSoft: 'bg-[#635bff]/10', ring: 'ring-[#635bff]/50' },
-  { key: 'review', label: 'Tekshiruvda', dot: '#f59e0b', bgSoft: 'bg-amber-500/10', ring: 'ring-amber-400/40' },
-  { key: 'done', label: 'Qabul qilindi', dot: '#10b981', bgSoft: 'bg-emerald-500/10', ring: 'ring-emerald-500/40' },
+  { key: 'todo', label: 'Yangi', dot: '#71717A', bgSoft: 'bg-[#1C1C1C]', ring: 'ring-[#71717A]/40' },
+  { key: 'doing', label: 'Ishda', dot: '#6366F1', bgSoft: 'bg-[#6366F1]/10', ring: 'ring-[#6366F1]/50' },
+  { key: 'review', label: 'Tekshiruvda', dot: '#F59E0B', bgSoft: 'bg-amber-500/10', ring: 'ring-amber-400/40' },
+  { key: 'done', label: 'Qabul qilindi', dot: '#22C55E', bgSoft: 'bg-[#22C55E]/10', ring: 'ring-[#22C55E]/40' },
 ];
 
 export const COLUMN_MAP = Object.fromEntries(TASK_COLUMNS.map((col) => [col.key, col]));
@@ -32,9 +32,9 @@ export const STATUS_LABELS = {
 
 // Daraja va ball qoidalari.
 export const TASK_LEVELS = [
-  { key: 'easy', label: 'Oson', points: 5, badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' },
-  { key: 'medium', label: "O'rta", points: 10, badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/25' },
-  { key: 'hard', label: 'Qiyin', points: 20, badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/25' },
+  { key: 'easy', label: 'Oson', points: 5, badgeClass: 'bg-[#22C55E]/15 text-[#4ade80] border-[#22C55E]/30' },
+  { key: 'medium', label: "O'rta", points: 10, badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+  { key: 'hard', label: 'Qiyin', points: 20, badgeClass: 'bg-[#EF4444]/15 text-[#f87171] border-[#EF4444]/30' },
 ];
 
 export const LEVEL_MAP = Object.fromEntries(TASK_LEVELS.map((level) => [level.key, level]));
@@ -48,7 +48,7 @@ export const TASK_TEMPLATES = [
     name: 'Oshxona',
     initial: 'O',
     description: 'Kafe va oshxona jamoasi uchun kundalik hamda haftalik tayyor vazifalar.',
-    accentClass: 'bg-[#635bff]/15 text-[#9d98ff] border border-[#635bff]/30',
+    accentClass: 'bg-[#6366F1]/15 text-[#a5b4fc] border border-[#6366F1]/30',
     tasks: [
       { title: 'Menyu narxini yangilash', description: "Yangi mavsum narxlarini menyu va kassada tekshirib yangilash.", level: 'easy', dueOffsetDays: 1 },
       { title: 'Muzlatgich haroratini tekshirish', description: "Ertalab va kechqurun barcha muzlatgichlar haroratini jurnalga yozish.", level: 'easy', dueOffsetDays: 0 },
@@ -80,7 +80,7 @@ export const TASK_TEMPLATES = [
     name: 'IT',
     initial: 'I',
     description: 'Dasturchilar va texnik kafedra jamoasi uchun tayyor vazifalar.',
-    accentClass: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+    accentClass: 'bg-[#22C55E]/15 text-[#4ade80] border border-[#22C55E]/30',
     tasks: [
       { title: 'Kodni tekshirish (PR review)', description: "Ochiq pull request'larni sifat, xavfsizlik va uslub bo'yicha ko'rib chiqish.", level: 'medium', dueOffsetDays: 1 },
       { title: 'Testlarni yozish', description: "Asosiy funksiyalar va edge case'lar uchun avtomatik testlar qo'shish.", level: 'medium', dueOffsetDays: 3 },
