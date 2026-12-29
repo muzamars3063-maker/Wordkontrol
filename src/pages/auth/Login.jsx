@@ -64,7 +64,10 @@ export default function Login() {
         <Field
           id="login-email"
           label="Email"
-          type="email"
+          type="text"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="email"
           placeholder="siz@kompaniya.uz"
           value={form.email}

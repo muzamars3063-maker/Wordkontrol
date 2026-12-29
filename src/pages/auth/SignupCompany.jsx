@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthShell from '../../components/AuthShell.jsx';
+import EmailField from '../../components/EmailField.jsx';
 import { Button, Field, SelectField } from '../../components/ui.jsx';
+import { cleanEmail, emailProblem } from '../../lib/email.js';
 import { homeForRole, useAuth } from '../../lib/auth.jsx';
 
 const INDUSTRIES = [
@@ -17,8 +19,6 @@ const INDUSTRIES = [
   'Media',
   'Boshqa',
 ];
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignupCompany() {
   const { user, signupCompany } = useAuth();
@@ -42,7 +42,7 @@ export default function SignupCompany() {
     const next = {};
     if (form.companyName.trim().length < 2) next.companyName = 'Kompaniya nomini kiriting.';
     if (form.directorName.trim().length < 2) next.directorName = 'Direktor ismini kiriting.';
-    if (!EMAIL_RE.test(form.email.trim())) next.email = "Email noto'g'ri yozilgan.";
+    if (emailProblem(form.email)) next.email = true;
     if (form.password.length < 6) next.password = "Parol kamida 6 belgidan iborat bo'lsin.";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -57,7 +57,7 @@ export default function SignupCompany() {
       companyName: fields['company-name'].value,
       industry: fields['company-industry'].value,
       directorName: fields['director-name'].value,
-      email: fields['signup-email'].value,
+      email: cleanEmail(fields['signup-email'].value),
       password: fields['signup-password'].value,
     };
     setForm(form);
@@ -68,7 +68,7 @@ export default function SignupCompany() {
         companyName: form.companyName.trim(),
         industry: form.industry,
         directorName: form.directorName.trim(),
-        email: form.email.trim(),
+        email: form.email,
         password: form.password,
       });
       navigate(homeForRole(profile.role), { replace: true });
@@ -124,15 +124,13 @@ export default function SignupCompany() {
           onChange={update('directorName')}
           error={errors.directorName}
         />
-        <Field
+        <EmailField
           id="signup-email"
-          label="Email"
-          type="email"
           autoComplete="email"
-          placeholder="siz@kompaniya.uz"
+          placeholder="ali@gmail.com"
           value={form.email}
-          onChange={update('email')}
-          error={errors.email}
+          onValue={(email) => setForm((prev) => ({ ...prev, email }))}
+          checked={Boolean(errors.email)}
         />
         <Field
           id="signup-password"

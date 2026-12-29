@@ -15,6 +15,7 @@ import { ensureDemoData, saveDemoData } from './demo.js';
 import { assertCanAddMember } from './companyState.js';
 import { addMember } from './members.js';
 import { setStoreScope } from './store.js';
+import { cleanEmail as normalizeEmail } from './email.js';
 import { ROLE_LABELS, homeForRole } from './roles.js';
 
 export { ROLE_LABELS, homeForRole };
@@ -139,7 +140,7 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => {
     async function login(email, password) {
-      const cleanEmail = email.trim().toLowerCase();
+      const cleanEmail = normalizeEmail(email);
 
       if (isFirebaseConfigured) {
         try {
@@ -177,7 +178,7 @@ export function AuthProvider({ children }) {
     }
 
     async function signupCompany({ companyName, industry, directorName, email, password }) {
-      const cleanEmail = email.trim().toLowerCase();
+      const cleanEmail = normalizeEmail(email);
 
       if (isFirebaseConfigured) {
         signingUp.current = true;
@@ -286,7 +287,7 @@ export function AuthProvider({ children }) {
       if (!user || user.role !== 'direktor' || !user.companyId) {
         throw new Error("Faqat direktor xodim qo'sha oladi.");
       }
-      const cleanEmail = email.trim().toLowerCase();
+      const cleanEmail = normalizeEmail(email);
       if (!name.trim() || !cleanEmail || password.length < 6) {
         throw new Error("Ism, email va kamida 6 belgili parolni kiriting.");
       }
@@ -407,7 +408,7 @@ export function AuthProvider({ children }) {
     }
 
     async function resetPassword(email) {
-      const cleanEmail = email.trim().toLowerCase();
+      const cleanEmail = normalizeEmail(email);
       if (!isFirebaseConfigured) return;
       try {
         await sendPasswordResetEmail(auth, cleanEmail);

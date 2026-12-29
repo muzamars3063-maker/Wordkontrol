@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ClipboardPlus, Trash2, UserPlus } from 'lucide-react';
+import EmailField from '../EmailField.jsx';
 import TaskFormModal from '../tasks/TaskFormModal.jsx';
 import { Button, Card, EmptyState, Field, IconButton, Modal, SelectField } from '../ui.jsx';
 import { ROLE_LABELS, useAuth } from '../../lib/auth.jsx';
 import { initials } from '../../lib/data.js';
+import { cleanEmail, emailProblem } from '../../lib/email.js';
 import { removeMember } from '../../lib/members.js';
 import { useCollection } from '../../lib/store.js';
 import { cancelTask, createTask } from '../../lib/tasks.js';
@@ -21,6 +23,7 @@ function AddPerson({ open, onClose, onAdded }) {
   const { addEmployee } = useAuth();
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const bind = (field) => ({
     id: `person-${field}`,
@@ -33,13 +36,17 @@ function AddPerson({ open, onClose, onAdded }) {
     if (busy) return;
     setError('');
     if (!form.name.trim()) return setError('Ismini yozing.');
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return setError("Email noto'g'ri. Masalan: ali@kafe.uz");
+    const email = cleanEmail(form.email);
+    setForm((prev) => ({ ...prev, email }));
+    setChecked(true);
+    if (emailProblem(email)) return undefined;
     if (form.password.trim().length < 6) return setError("Parol kamida 6 belgi bo'lsin.");
     setBusy(true);
     try {
       const password = form.password.trim();
-      const person = await addEmployee({ ...form, password });
+      const person = await addEmployee({ ...form, email, password });
       setForm(EMPTY);
+      setChecked(false);
       onAdded({ ...person, password });
     } catch (reason) {
       setError(reason?.message || "Odam qo'shilmadi. Qayta urinib ko'ring.");
@@ -54,7 +61,14 @@ function AddPerson({ open, onClose, onAdded }) {
         <Field label="Ism" placeholder="Ali Valiyev" autoComplete="off" {...bind('name')} />
         <SelectField label="Kim bo'lib ishlaydi" options={ROLES} {...bind('role')} />
         <Field label="Lavozimi (shart emas)" placeholder="Oshpaz" autoComplete="off" {...bind('jobTitle')} />
-        <Field label="Email" type="email" placeholder="ali@kafe.uz" autoComplete="off" {...bind('email')} />
+        <EmailField
+          id="person-email"
+          placeholder="ali@gmail.com"
+          autoComplete="off"
+          value={form.email}
+          onValue={(email) => setForm((prev) => ({ ...prev, email }))}
+          checked={checked}
+        />
         <Field label="Parol" placeholder="Kamida 6 belgi" autoComplete="off" hint="Shu email va parol bilan o'zi kiradi." {...bind('password')} />
         {error ? (
           <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">
