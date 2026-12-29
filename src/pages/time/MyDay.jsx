@@ -1,9 +1,10 @@
 import { useEffect, useState, memo } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card } from '../../components/ui.jsx';
+import { Button, Card, Modal } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { subscribeTasks, STATUS_LABELS } from '../../lib/tasks.js';
 import { dateKey, duration, goal, phase, shift, totals } from './time.js';
+import StartCamera from './StartCamera.jsx';
 import { record, useTime } from './useTime.js';
 
 const days = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
@@ -46,6 +47,8 @@ export default function MyDay() {
   const { sessionsOf, loading, error, now } = useTime();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [camera, setCamera] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [focus, setFocus] = useState(false);
   const [picked, setPicked] = useState('');
   const [tasks, setTasks] = useState([]);
@@ -58,7 +61,16 @@ export default function MyDay() {
     return () => window.removeEventListener('keydown', escape);
   }, []);
   async function run(action) {
-    if (action === 'stop' && !window.confirm('Ishni yakunlaysizmi?')) return;
+    if (action === 'start') {
+      setMessage('');
+      setCamera(true);
+      return;
+    }
+    if (action === 'stop' && !ending) {
+      setEnding(true);
+      return;
+    }
+    setEnding(false);
     setBusy(true);
     setMessage('');
     try {
@@ -148,6 +160,24 @@ export default function MyDay() {
           </p>
         )}
       </section>
+      <Modal open={ending} title="Ishni yakunlaysizmi?" onClose={() => setEnding(false)}>
+        <p className="text-sm">Sekundomer to'xtaydi va shu vaqtingiz saqlanadi.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setEnding(false)}>
+            Yo'q
+          </Button>
+          <Button onClick={() => run('stop')}>Ha, yakunlash</Button>
+        </div>
+      </Modal>
+      {camera && (
+        <StartCamera
+          onClose={() => setCamera(false)}
+          onReady={async (video) => {
+            await record(user, 'start', video);
+            setCamera(false);
+          }}
+        />
+      )}
       {!focus && (
         <div className="grid gap-5 md:grid-cols-2">
           <Card>

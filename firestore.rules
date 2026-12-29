@@ -282,7 +282,9 @@ service cloud.firestore {
         || (inCompany(resource.data.companyId) && resource.data.uid == request.auth.uid);
       allow create: if inCompany(request.resource.data.companyId)
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'companyId', 'start', 'end', 'pausedAt', 'breaks'])
+        && request.resource.data.keys().hasOnly(['uid', 'companyId', 'start', 'end', 'pausedAt', 'breaks', 'video'])
+        && request.resource.data.video == true
+        && existsAfter(/databases/$(database)/documents/startVideos/$(id))
         && nearNow(request.resource.data.start)
         && request.resource.data.end == null
         && request.resource.data.pausedAt == null
@@ -301,6 +303,19 @@ service cloud.firestore {
             && (nearNow(request.resource.data.end) || request.resource.data.end == limit())
             && request.resource.data.end <= request.time.toMillis() + 300000));
       allow delete: if isAdmin();
+    }
+    // Ish boshlashdan oldingi video. Seans bilan birga yoziladi, keyin o'zgarmaydi.
+    match /startVideos/{id} {
+      allow read: if isAdmin()
+        || isManager(resource.data.companyId)
+        || (inCompany(resource.data.companyId) && resource.data.uid == request.auth.uid);
+      allow create: if inCompany(request.resource.data.companyId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'companyId', 'createdAt', 'video'])
+        && text(request.resource.data.video, 900000)
+        && existsAfter(/databases/$(database)/documents/workSessions/$(id));
+      allow update: if false;
+      allow delete: if isAdmin() || isDirector(resource.data.companyId);
     }
     match /timeEntries/{id} {
       allow read: if isAdmin()

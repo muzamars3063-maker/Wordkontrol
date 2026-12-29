@@ -1,6 +1,6 @@
-// Ismatilla: Direktor paneli
-import { PageStub } from '../../components/ui.jsx';
+// Direktor paneli. Jamoani boshqarish tayyor, statistika qismini Ismatilla shu sahifaga qo'shadi.
+import People from '../../components/company/People.jsx';
 
 export default function DirectorPanel() {
-  return <PageStub title="Direktor paneli" owner="Ismatilla" />;
+  return <People />;
 }

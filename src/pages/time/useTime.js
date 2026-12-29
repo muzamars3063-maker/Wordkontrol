@@ -1,17 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addDocItem, listDocs, transact, useCollection } from '../../lib/store.js';
+import { isFirebaseConfigured } from '../../firebase/config.js';
+import { saveDemoVideo } from '../../lib/startVideo.js';
+import { createMany, listDocs, newId, transact, useCollection } from '../../lib/store.js';
 import { transition } from './time.js';
 
 // Har ish seansi alohida hujjat: { uid, companyId, start, end, pausedAt, breaks: [{ from, to }] }.
 const NAME = 'workSessions';
 const byStart = (a, b) => a.start - b.start;
 
-export async function record(user, action) {
+// start uchun video majburiy: video va seans birga yoziladi.
+export async function record(user, action, video) {
   const now = Date.now();
   if (action === 'start') {
     const mine = (await listDocs(NAME, (item) => item.uid === user.uid)).sort(byStart);
     const next = transition(mine, 'start', now);
-    if (next.length > mine.length) await addDocItem(NAME, { uid: user.uid, companyId: user.companyId, ...next.at(-1) });
+    if (next.length === mine.length) return;
+    if (!video) throw new Error('Video kerak.');
+    const id = newId(NAME);
+    const owner = { uid: user.uid, companyId: user.companyId };
+    const writes = [{ name: NAME, id, data: { ...owner, ...next.at(-1), video: true } }];
+    if (isFirebaseConfigured) writes.push({ name: 'startVideos', id, data: { ...owner, createdAt: now, video } });
+    else await saveDemoVideo(id, video);
+    await createMany(writes);
     return;
   }
   const open = await listDocs(NAME, (item) => item.uid === user.uid && !item.end);

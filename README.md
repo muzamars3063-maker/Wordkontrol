@@ -76,10 +76,8 @@ Demo hisoblar:
 | --- | --- | --- |
 | Admin | `admin@wordkontrol.uz` | `admin123` |
 | Direktor | `direktor@demo.uz` | `demo123` |
-| Rahbar | `rahbar@demo.uz` | `demo123` |
-| Xodim | `xodim@demo.uz` | `demo123` |
 
-Mehmon: `/kirish/qr`, taklif kodi `BAHOR2026`.
+Boshida odam va vazifa yo'q: direktor `/panel` da rahbar va xodimlarni qo'shadi, ular o'z emaili bilan kiradi.
 
 ## Firebase
 

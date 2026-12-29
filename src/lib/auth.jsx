@@ -156,9 +156,12 @@ export function AuthProvider({ children }) {
         }
       }
 
+      // Demo: nusxalashda qo'shilib qolgan bo'sh joy va sayt nomi o'zgarishidan oldingi email ham o'tadi.
+      const demoEmail = cleanEmail === 'admin@birga.uz' ? 'admin@wordkontrol.uz' : cleanEmail;
+      const demoPassword = password.trim();
       const data = ensureDemoData();
       const found = data.users.find(
-        (item) => item.email.toLowerCase() === cleanEmail && item.password && item.password === password
+        (item) => item.email.toLowerCase() === demoEmail && item.password && item.password.trim() === demoPassword
       );
       if (!found) throw new Error('Email yoki parol xato.');
       if (found.blocked) throw new Error(BLOCKED_MESSAGE);

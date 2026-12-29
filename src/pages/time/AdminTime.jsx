@@ -3,6 +3,7 @@ import { Button, Card, Pagination } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { useCollection } from '../../lib/store.js';
 import { dateKey, duration, goal, phase, totals } from './time.js';
+import StartVideos from './StartVideos.jsx';
 import { useTime } from './useTime.js';
 
 const labels = {
@@ -44,6 +45,7 @@ export default function AdminTime() {
   const { items: companies } = useCollection('companies');
   const [companyId, setCompanyId] = useState(isAdmin ? 'all' : user.companyId);
   const [page, setPage] = useState(1);
+  const [watching, setWatching] = useState(null);
   const [chosen, setDate] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -60,8 +62,10 @@ export default function AdminTime() {
     const mode = start === null ? 'absent' : date === today ? phase(sessions, now) : 'idle';
     return {
       uid,
+      name,
       mode,
       work,
+      videos: sessions.filter((item) => item.video && dateKey(new Date(item.start)) === date),
       cells: [
         name || '—',
         companyNames.get(company) ?? '—',
@@ -162,6 +166,11 @@ export default function AdminTime() {
                 <span className={i !== 5 ? '' : r.mode === 'running' ? 'text-[var(--ok)]' : r.mode === 'expired' ? 'text-[var(--danger)]' : ''}>
                   {value}
                 </span>
+                {i === 0 && r.videos.length > 0 && (
+                  <button type="button" className="mt-1 block text-sm underline underline-offset-4 hover:text-[var(--muted)]" onClick={() => setWatching(r)}>
+                    Videoni ko'rish{r.videos.length > 1 ? ` (${r.videos.length})` : ''}
+                  </button>
+                )}
                 {i === 4 && (
                   <span aria-hidden="true" className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--panel-soft)]">
                     <span className="block h-full rounded-full bg-[var(--accent)]" style={{ width: Math.min(100, (r.work / goal) * 100) + '%' }} />
@@ -174,6 +183,7 @@ export default function AdminTime() {
         {!visible.length && <p>Xodim topilmadi.</p>}
         <Pagination page={current} pages={pages} onChange={setPage} />
       </Card>
+      {watching && <StartVideos name={watching.name} sessions={watching.videos} onClose={() => setWatching(null)} />}
     </div>
   );
 }

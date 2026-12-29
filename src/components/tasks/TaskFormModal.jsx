@@ -17,6 +17,7 @@ export default function TaskFormModal({
   mode = 'create',
   initialTask = null,
   members = [],
+  presetUid = '',
   onClose,
   onSubmit,
 }) {
@@ -48,9 +49,9 @@ export default function TaskFormModal({
       setDescription('');
       setDueDate(addDaysIso(2));
       setLevel('medium');
-      setAssigneeUid(allTargets[0]?.uid || '');
+      setAssigneeUid(presetUid || allTargets[0]?.uid || '');
     }
-  }, [open, mode, initialTask, members.length]);
+  }, [open, mode, initialTask, members.length, presetUid]);
 
   if (!open) return null;
 
