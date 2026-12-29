@@ -2,7 +2,8 @@ import { useEffect, useState, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Modal } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
-import { subscribeTasks, STATUS_LABELS } from '../../lib/tasks.js';
+import TaskSheet, { workStatus } from '../../components/tasks/TaskSheet.jsx';
+import { subscribeTasks } from '../../lib/tasks.js';
 import { dateKey, duration, goal, phase, shift, totals } from './time.js';
 import StartCamera from './StartCamera.jsx';
 import { record, useTime } from './useTime.js';
@@ -49,6 +50,7 @@ export default function MyDay() {
   const [message, setMessage] = useState('');
   const [camera, setCamera] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [openedId, setOpenedId] = useState('');
   const [focus, setFocus] = useState(false);
   const [picked, setPicked] = useState('');
   const [tasks, setTasks] = useState([]);
@@ -160,8 +162,9 @@ export default function MyDay() {
           </p>
         )}
       </section>
+      <TaskSheet task={tasks?.find((t) => t.id === openedId)} user={user} onClose={() => setOpenedId('')} />
       <Modal open={ending} title="Ishni yakunlaysizmi?" onClose={() => setEnding(false)}>
-        <p className="text-sm">Sekundomer to'xtaydi va shu vaqtingiz saqlanadi.</p>
+        <p className="text-sm">Sekundomer va kamera to'xtaydi, shu vaqtingiz saqlanadi.</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setEnding(false)}>
             Yo'q
@@ -222,13 +225,15 @@ export default function MyDay() {
             </div>
             {mine?.length ? (
               mine.slice(0, 5).map((t) => (
-                <p
+                <button
                   key={t.id}
-                  className="flex justify-between gap-4 border-t border-[var(--border)] py-3"
+                  type="button"
+                  onClick={() => setOpenedId(t.id)}
+                  className="flex w-full justify-between gap-4 border-t border-[var(--border)] py-3 text-left transition hover:bg-[var(--panel-soft)]"
                 >
-                  <span className="break-words">{t.title}</span>
-                  <small>{STATUS_LABELS[t.status]}</small>
-                </p>
+                  <span className="min-w-0 break-words">{t.title}</span>
+                  <small className={`shrink-0 ${t.status === 'check' ? 'text-[var(--ok)]' : t.status === 'back' ? 'text-[var(--danger)]' : ''}`}>{workStatus(t)}</small>
+                </button>
               ))
             ) : (
               <p>{mine ? 'Faol vazifa yo‘q.' : 'Vazifalar yuklanmadi.'}</p>

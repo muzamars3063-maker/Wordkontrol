@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTaskMove } from '../../components/tasks/useTaskMove.jsx';
 import { isManager } from '../../lib/roles.js';
 import TaskCard from '../../components/tasks/TaskCard.jsx';
+import TaskSheet from '../../components/tasks/TaskSheet.jsx';
 import TaskFormModal from '../../components/tasks/TaskFormModal.jsx';
 import CancelTaskModal from '../../components/tasks/CancelTaskModal.jsx';
 import { Button, SearchField, Select, buttonClass } from '../../components/ui.jsx';
@@ -94,6 +95,8 @@ export default function TasksBoard() {
   const [dragState, setDragState] = useState(null);
   const [hoverCol, setHoverCol] = useState(null);
   const dragRef = useRef(null);
+  const justDragged = useRef(false);
+  const [openedId, setOpenedId] = useState('');
   const boardScrollRef = useRef(null);
 
   const canManage = isManager(user);
@@ -206,6 +209,11 @@ export default function TasksBoard() {
       if (event && event.pointerId !== undefined && event.pointerId !== current.pointerId) return;
 
       const wasActive = current.active;
+      // Surish tugaganda keladigan click oynani ochib yubormasin.
+      justDragged.current = wasActive;
+      setTimeout(() => {
+        justDragged.current = false;
+      }, 0);
       const targetCol = current.hoverColumn;
       const draggedTask = current.task;
 
@@ -521,6 +529,7 @@ export default function TasksBoard() {
                           onEdit={(t) => setFormState({ open: true, mode: 'edit', task: t })}
                           onCancel={(t) => setCancelState({ open: true, task: t })}
                           onQuickMove={handleMove}
+                          onOpen={(t) => !justDragged.current && setOpenedId(t.id)}
                         />
                       );
                     })
@@ -601,6 +610,7 @@ export default function TasksBoard() {
       />
 
       {noteModal}
+      <TaskSheet task={tasks.find((task) => task.id === openedId)} user={user} onClose={() => setOpenedId('')} onMessage={notify} />
 
       <CancelTaskModal
         open={cancelState.open}

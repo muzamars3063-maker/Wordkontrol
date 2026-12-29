@@ -27,6 +27,7 @@ import TaskDetail from './pages/company/TaskDetail.jsx';
 import TeamPage from './pages/company/TeamPage.jsx';
 import Rating from './pages/company/Rating.jsx';
 import MyDay from './pages/time/MyDay.jsx';
+import WorkCamera from './pages/time/WorkCamera.jsx';
 import Subscription from './pages/billing/Subscription.jsx';
 import Goals from './pages/goals/Goals.jsx';
 
@@ -46,53 +47,56 @@ function BoardRedirect() {
 // - /ish/*: xodim. Mehmon faqat o'z kuni va o'z vazifasini ko'radi.
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/kirish" element={<Login />} />
-      <Route path="/kirish/qr" element={<QrJoin />} />
-      <Route path="/kompaniya-ochish" element={<SignupCompany />} />
-      <Route path="/parolni-tiklash" element={<ForgotPassword />} />
-      <Route path="/dizayn" element={<DesignSystem />} />
+    <>
+      <WorkCamera />
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/kirish" element={<Login />} />
+        <Route path="/kirish/qr" element={<QrJoin />} />
+        <Route path="/kompaniya-ochish" element={<SignupCompany />} />
+        <Route path="/parolni-tiklash" element={<ForgotPassword />} />
+        <Route path="/dizayn" element={<DesignSystem />} />
 
-      <Route path="/vazifalar" element={only(['admin', ...MANAGER_ROLES, 'xodim'], <BoardRedirect />)} />
+        <Route path="/vazifalar" element={only(['admin', ...MANAGER_ROLES, 'xodim'], <BoardRedirect />)} />
 
-      <Route path="/admin" element={only(['admin'], <AdminLayout />)}>
-        <Route index element={<AdminOverview />} />
-        <Route path="shablonlar" element={<AdminTemplates />} />
-        <Route path="vazifalar" element={<AdminTasks />} />
-        <Route path="doska" element={<TasksBoard />} />
-        <Route path="doska/royxat" element={<TasksList />} />
-        <Route path="ish-vaqtlari" element={<AdminTime />} />
-        <Route path="foydalanuvchilar" element={<AdminUsers />} />
-        <Route path="kompaniyalar" element={<AdminCompanies />} />
-        <Route path="ball-qoidalari" element={<AdminPointRules />} />
-        <Route path="elonlar" element={<AdminNews />} />
-      </Route>
+        <Route path="/admin" element={only(['admin'], <AdminLayout />)}>
+          <Route index element={<AdminOverview />} />
+          <Route path="shablonlar" element={<AdminTemplates />} />
+          <Route path="vazifalar" element={<AdminTasks />} />
+          <Route path="doska" element={<TasksBoard />} />
+          <Route path="doska/royxat" element={<TasksList />} />
+          <Route path="ish-vaqtlari" element={<AdminTime />} />
+          <Route path="foydalanuvchilar" element={<AdminUsers />} />
+          <Route path="kompaniyalar" element={<AdminCompanies />} />
+          <Route path="ball-qoidalari" element={<AdminPointRules />} />
+          <Route path="elonlar" element={<AdminNews />} />
+        </Route>
 
-      <Route path="/panel" element={only(MANAGER_ROLES, <CompanyLayout area="panel" />)}>
-        <Route index element={only(['direktor'], <DirectorPanel />)} />
-        <Route path="obuna" element={only(['direktor'], <Subscription />)} />
-        <Route path="katta-ekran" element={only(['direktor'], <BigScreen />)} />
-        <Route path="doska" element={<TasksBoard />} />
-        <Route path="doska/royxat" element={<TasksList />} />
-        <Route path="vazifa/:id" element={<TaskDetail />} />
-        <Route path="ish-vaqtlari" element={<AdminTime />} />
-        <Route path="jamoa" element={<TeamPage />} />
-        <Route path="maqsadlar" element={<Goals />} />
-        <Route path="reyting" element={<Rating />} />
-      </Route>
+        <Route path="/panel" element={only(MANAGER_ROLES, <CompanyLayout area="panel" />)}>
+          <Route index element={only(['direktor'], <DirectorPanel />)} />
+          <Route path="obuna" element={only(['direktor'], <Subscription />)} />
+          <Route path="katta-ekran" element={only(['direktor'], <BigScreen />)} />
+          <Route path="doska" element={<TasksBoard />} />
+          <Route path="doska/royxat" element={<TasksList />} />
+          <Route path="vazifa/:id" element={<TaskDetail />} />
+          <Route path="ish-vaqtlari" element={<AdminTime />} />
+          <Route path="jamoa" element={<TeamPage />} />
+          <Route path="maqsadlar" element={<Goals />} />
+          <Route path="reyting" element={<Rating />} />
+        </Route>
 
-      <Route path="/ish" element={only(WORKER_ROLES, <CompanyLayout area="ish" />)}>
-        <Route index element={<MyDay />} />
-        <Route path="vazifa/:id" element={<TaskDetail />} />
-        <Route path="doska" element={only(['xodim'], <TasksBoard />)} />
-        <Route path="doska/royxat" element={only(['xodim'], <TasksList />)} />
-        <Route path="jamoa" element={only(['xodim'], <TeamPage />)} />
-        <Route path="maqsadlar" element={only(['xodim'], <Goals />)} />
-        <Route path="reyting" element={only(['xodim'], <Rating />)} />
-      </Route>
+        <Route path="/ish" element={only(WORKER_ROLES, <CompanyLayout area="ish" />)}>
+          <Route index element={<MyDay />} />
+          <Route path="vazifa/:id" element={<TaskDetail />} />
+          <Route path="doska" element={only(['xodim'], <TasksBoard />)} />
+          <Route path="doska/royxat" element={only(['xodim'], <TasksList />)} />
+          <Route path="jamoa" element={only(['xodim'], <TeamPage />)} />
+          <Route path="maqsadlar" element={only(['xodim'], <Goals />)} />
+          <Route path="reyting" element={only(['xodim'], <Rating />)} />
+        </Route>
 
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   );
 }

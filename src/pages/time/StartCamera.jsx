@@ -1,22 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '../../components/ui.jsx';
-import { VIDEO_MAX_CHARS, VIDEO_SECONDS } from '../../lib/startVideo.js';
-
-const TYPES = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
-const REASONS = {
-  NotAllowedError: "Kameraga ruxsat berilmagan. Brauzer manzil qatoridagi kamera belgisidan ruxsat bering va qayta urining.",
-  NotFoundError: 'Kamera topilmadi. Kamerani ulang va qayta urining.',
-  NotReadableError: 'Kamera boshqa dasturda band. Uni yoping va qayta urining.',
-};
-
-function toDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
+import { CAMERA_ERRORS, VIDEO_MAX_CHARS, VIDEO_MIN_BYTES, VIDEO_SECONDS, VIDEO_TYPES, toDataUrl } from '../../lib/startVideo.js';
 
 // Kamerani ochadi, qisqa video yozadi va onReady(video) ni chaqiradi. Taymer shundan keyin boshlanadi.
 export default function StartCamera({ onReady, onClose }) {
@@ -25,7 +9,7 @@ export default function StartCamera({ onReady, onClose }) {
   const [left, setLeft] = useState(VIDEO_SECONDS);
   const [error, setError] = useState('');
   const preview = useRef(null);
-  const retried = useRef(false);
+  const retries = useRef(0);
   const ready = useRef(onReady);
   ready.current = onReady;
 
@@ -33,6 +17,7 @@ export default function StartCamera({ onReady, onClose }) {
     let active = true;
     let stream = null;
     let timer = null;
+    let later = null;
     const release = () => {
       clearInterval(timer);
       stream?.getTracks().forEach((track) => track.stop());
@@ -42,6 +27,18 @@ export default function StartCamera({ onReady, onClose }) {
       release();
       setError(text);
       setStage('error');
+    };
+
+    // Vaqtinchalik uzilish: xato ko'rsatishdan oldin to'rt marta o'zi qayta uriniladi.
+    const lost = (text) => {
+      if (!active) return;
+      if (retries.current >= 4) {
+        fail(text);
+        return;
+      }
+      retries.current += 1;
+      release();
+      later = setTimeout(() => active && setAttempt((count) => count + 1), 1000);
     };
 
     async function run() {
@@ -65,53 +62,62 @@ export default function StartCamera({ onReady, onClose }) {
         await preview.current.play();
         if (!active) return;
 
-        const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+        const mimeType = VIDEO_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
         const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 250000 });
         const parts = [];
         let finished = false;
-        recorder.ondataavailable = (event) => event.data.size > 0 && parts.push(event.data);
-        recorder.onerror = () => fail("Video yozilmadi. Qayta urinib ko'ring.");
+        let heard = performance.now();
+        recorder.ondataavailable = (event) => {
+          if (!event.data.size) return;
+          parts.push(event.data);
+          if (event.data.size > 200) heard = performance.now();
+        };
         recorder.onstop = async () => {
           if (!active) return;
-          if (!finished && !retried.current) {
-            // Bir martalik uzilish: odamni bezovta qilmay qaytadan yoziladi.
-            retried.current = true;
-            setAttempt((count) => count + 1);
-            return;
-          }
-          if (!finished) {
-            fail("Kamera uzilib qoldi. Qayta urinib ko'ring.");
+          const blob = new Blob(parts, { type: recorder.mimeType });
+          if (!finished || blob.size < VIDEO_MIN_BYTES) {
+            lost("Kamera uzilib qoldi. Qayta urinib ko'ring.");
             return;
           }
           release();
           setStage('saving');
           try {
-            const video = await toDataUrl(new Blob(parts, { type: recorder.mimeType }));
+            const video = await toDataUrl(blob);
             if (!active) return;
-            if (!parts.length || video.length > VIDEO_MAX_CHARS) throw new Error('size');
+            if (video.length > VIDEO_MAX_CHARS) throw new Error('size');
             await ready.current(video);
           } catch {
             fail("Video saqlanmadi, shuning uchun taymer boshlanmadi. Qayta urinib ko'ring.");
           }
         };
-        recorder.start();
+        recorder.start(500);
         setStage('recording');
         const until = Date.now() + VIDEO_SECONDS * 1000;
         timer = setInterval(() => {
           const rest = Math.max(0, Math.ceil((until - Date.now()) / 1000));
           setLeft(rest);
-          if (Date.now() < until || recorder.state !== 'recording') return;
+          if (recorder.state !== 'recording') return;
+          // 3 soniya kadr kelmasa, kamera qotgan: kutib o'tirmay qayta ochiladi.
+          if (performance.now() - heard > 3000) {
+            clearInterval(timer);
+            recorder.stop();
+            return;
+          }
+          if (Date.now() < until) return;
           clearInterval(timer);
           finished = true;
           recorder.stop();
         }, 200);
       } catch (reason) {
-        fail(REASONS[reason?.name] ?? "Kamera ochilmadi. Qayta urinib ko'ring.");
+        const text = CAMERA_ERRORS[reason?.name] ?? "Kamera ochilmadi. Qayta urinib ko'ring.";
+        if (reason?.name === 'NotAllowedError') fail(text);
+        else lost(text);
       }
     }
     run();
     return () => {
       active = false;
+      clearTimeout(later);
       release();
     };
   }, [attempt]);
@@ -137,16 +143,22 @@ export default function StartCamera({ onReady, onClose }) {
         </p>
       )}
       <p className="mt-2 text-xs text-[var(--muted)]">
-        {VIDEO_SECONDS} soniyalik ovozsiz video yoziladi. Uni direktor, rahbar va admin ko'ra oladi.
+        Kamera ish yakunlanguncha yozib turadi, tanaffusda o'chadi. Ovoz yozilmaydi. Videoni direktor, rahbar va admin ko'ra oladi.
       </p>
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="outline" onClick={onClose}>
           Bekor qilish
         </Button>
-        {stage === 'error' ? <Button onClick={() => {
-            retried.current = false;
-            setAttempt((count) => count + 1);
-          }}>Qayta urinish</Button> : null}
+        {stage === 'error' ? (
+          <Button
+            onClick={() => {
+              retries.current = 0;
+              setAttempt((count) => count + 1);
+            }}
+          >
+            Qayta urinish
+          </Button>
+        ) : null}
       </div>
     </Modal>
   );

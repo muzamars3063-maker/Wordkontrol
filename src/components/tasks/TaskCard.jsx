@@ -25,6 +25,7 @@ export default function TaskCard({
   onEdit,
   onCancel,
   onQuickMove,
+  onOpen,
 }) {
   const level = LEVEL_MAP[task.level] ?? LEVEL_MAP.medium;
   const overdue = isTaskOverdue(task);
@@ -33,6 +34,7 @@ export default function TaskCard({
   return (
     <article
       data-task-id={task.id}
+      onClick={onOpen ? (event) => !event.target.closest('button, select, a') && onOpen(task) : undefined}
       onPointerDown={canDrag && !isOverlay ? (event) => event.pointerType === 'mouse' && onPointerDown(event) : undefined}
       className={`group select-none rounded-xl border p-3.5 transition ${
         isOverlay
@@ -42,10 +44,18 @@ export default function TaskCard({
             : overdue
               ? 'border-[var(--danger)] bg-[var(--panel-soft)] hover:border-[var(--danger)]'
               : 'border-[var(--border)] bg-[var(--panel-soft)] hover:border-[var(--accent)] hover:bg-[var(--panel-soft)]'
-      } ${canDrag && !isOverlay ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      } ${canDrag && !isOverlay ? 'cursor-grab active:cursor-grabbing' : onOpen ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 break-words text-[13px] font-bold leading-snug text-[var(--text)]">{task.title}</h3>
+        <h3 className="min-w-0 flex-1 break-words text-[13px] font-bold leading-snug text-[var(--text)]">
+          {onOpen ? (
+            <button type="button" className="break-words text-left underline-offset-2 hover:underline" onClick={() => onOpen(task)}>
+              {task.title}
+            </button>
+          ) : (
+            task.title
+          )}
+        </h3>
         {/* Telefonda faqat shu tutqichdan suriladi, kartaning o'zi sahifani aylantiradi. */}
         {canDrag && !isOverlay ? (
           <span
@@ -105,6 +115,9 @@ export default function TaskCard({
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {task.status === 'check' ? (
+          <span className="inline-flex items-center rounded-md border border-[var(--ok)] bg-[var(--ok-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--ok)]">Ish tugadi</span>
+        ) : null}
         <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold ${level.badgeClass}`}>
           {level.label} · {task.points} ball
         </span>

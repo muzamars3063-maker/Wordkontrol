@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTaskMove } from '../../components/tasks/useTaskMove.jsx';
 import { isManager } from '../../lib/roles.js';
+import TaskSheet from '../../components/tasks/TaskSheet.jsx';
 import TaskFormModal from '../../components/tasks/TaskFormModal.jsx';
 import CancelTaskModal from '../../components/tasks/CancelTaskModal.jsx';
 import { Button, Pagination, Select, buttonClass } from '../../components/ui.jsx';
@@ -47,6 +48,7 @@ export default function TasksList() {
   const [dueFilter, setDueFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
+  const [openedId, setOpenedId] = useState('');
 
   const [formState, setFormState] = useState({ open: false, mode: 'create', task: null });
   const [cancelState, setCancelState] = useState({ open: false, task: null });
@@ -349,13 +351,15 @@ export default function TasksList() {
                     >
                       <td className="px-4 py-3.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`font-semibold ${
+                          <button
+                            type="button"
+                            onClick={() => setOpenedId(task.id)}
+                            className={`text-left font-semibold underline-offset-4 hover:underline ${
                               task.status === 'cancelled' ? 'line-through text-[var(--muted)]' : 'text-[var(--text)]'
                             }`}
                           >
                             {task.title}
-                          </span>
+                          </button>
                           {overdue ? (
                             <span className="rounded-md border border-[var(--danger)] bg-[var(--danger-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--danger)]">
                               Kechikkan · {late} kun
@@ -480,6 +484,7 @@ export default function TasksList() {
       />
 
       {noteModal}
+      <TaskSheet task={tasks.find((task) => task.id === openedId)} user={user} onClose={() => setOpenedId('')} onMessage={notify} />
 
       <CancelTaskModal
         open={cancelState.open}

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ClipboardPlus, Trash2, UserPlus } from 'lucide-react';
 import EmailField from '../EmailField.jsx';
+import Approvals from '../tasks/Approvals.jsx';
 import TaskFormModal from '../tasks/TaskFormModal.jsx';
 import { Button, Card, EmptyState, Field, IconButton, Modal, SelectField } from '../ui.jsx';
 import { ROLE_LABELS, useAuth } from '../../lib/auth.jsx';
@@ -8,7 +9,7 @@ import { initials } from '../../lib/data.js';
 import { cleanEmail, emailProblem } from '../../lib/email.js';
 import { removeMember } from '../../lib/members.js';
 import { useCollection } from '../../lib/store.js';
-import { cancelTask, createTask } from '../../lib/tasks.js';
+import { cancelTask, createTask, normalizeTask } from '../../lib/tasks.js';
 
 const EMPTY = { name: '', jobTitle: '', role: 'xodim', email: '', password: '' };
 const ROLES = ['xodim', 'rahbar'].map((value) => ({ value, label: ROLE_LABELS[value] }));
@@ -99,6 +100,10 @@ export default function People() {
     () => users.filter((item) => item.uid !== user.uid && item.role !== 'direktor').sort((a, b) => a.name.localeCompare(b.name)),
     [users, user.uid]
   );
+  const named = useMemo(() => {
+    const names = new Map(users.map((item) => [item.uid, item.name]));
+    return tasks.map((task) => normalizeTask({ ...task, assigneeName: names.get(task.assigneeUid) ?? '' }));
+  }, [tasks, users]);
   const openTasks = (uid) => tasks.filter((task) => task.assigneeUid === uid && isOpen(task));
 
   async function giveTask(payload) {
@@ -143,6 +148,8 @@ export default function People() {
           {message.text}
         </p>
       ) : null}
+
+      <Approvals tasks={named} user={user} onMessage={setMessage} />
 
       {loading || loadError ? (
         <p>{loadError ? "Jamoani yuklab bo'lmadi. Sahifani yangilang." : 'Yuklanmoqda…'}</p>

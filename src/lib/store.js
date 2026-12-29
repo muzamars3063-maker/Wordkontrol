@@ -53,11 +53,15 @@ function scopedDocId(name) {
   return null;
 }
 
-function scopedQuery(name) {
+const OWN_FOR_WORKERS = new Set(['timeEntries', 'workSessions', 'workClips']);
+
+// equals: qo'shimcha tenglik shartlari, masalan { sessionId }.
+function scopedQuery(name, equals = {}) {
   const base = collection(db, name);
-  if (!scope || scope.role === 'admin' || GLOBAL_COLLECTIONS.has(name)) return base;
-  const filters = [where('companyId', '==', scope.companyId)];
-  if ((name === 'timeEntries' || name === 'workSessions') && (scope.role === 'xodim' || scope.role === 'mehmon')) {
+  const extra = Object.entries(equals).map(([field, value]) => where(field, '==', value));
+  if (!scope || scope.role === 'admin' || GLOBAL_COLLECTIONS.has(name)) return extra.length ? query(base, ...extra) : base;
+  const filters = [where('companyId', '==', scope.companyId), ...extra];
+  if (OWN_FOR_WORKERS.has(name) && (scope.role === 'xodim' || scope.role === 'mehmon')) {
     filters.push(where('uid', '==', scope.uid));
   }
   if (scope.role === 'mehmon' && GUEST_OWN_FIELD[name]) {
@@ -88,7 +92,7 @@ export function newId(name) {
   return `${name.slice(0, 2)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export async function listDocs(name, filterFn) {
+export async function listDocs(name, filterFn, equals) {
   let items;
   if (isFirebaseConfigured) {
     const docId = scopedDocId(name);
@@ -96,7 +100,7 @@ export async function listDocs(name, filterFn) {
       const snap = await getDoc(doc(db, name, docId));
       items = snap.exists() ? [fromSnap(name, snap)] : [];
     } else {
-      const snap = await getDocs(scopedQuery(name));
+      const snap = await getDocs(scopedQuery(name, equals));
       items = snap.docs.map((item) => fromSnap(name, item));
     }
   } else {
