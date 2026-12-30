@@ -21,6 +21,8 @@ import AdminPointRules from './pages/admin/AdminPointRules.jsx';
 import AdminNews from './pages/admin/AdminNews.jsx';
 import DirectorPanel from './pages/company/DirectorPanel.jsx';
 import BigScreen from './pages/company/BigScreen.jsx';
+import CompanyNews from './pages/company/CompanyNews.jsx';
+import CompanySettings from './pages/company/CompanySettings.jsx';
 import TasksBoard from './pages/tasks/TasksBoard.jsx';
 import TasksList from './pages/tasks/TasksList.jsx';
 import TaskDetail from './pages/company/TaskDetail.jsx';
@@ -43,7 +45,7 @@ function BoardRedirect() {
 // Marshrutlar:
 // - /, /kirish, /kirish/qr, /kompaniya-ochish, /parolni-tiklash: hamma uchun ochiq.
 // - /admin/*: faqat admin.
-// - /panel/*: direktor va rahbar. Panel, obuna va katta ekran faqat direktorga.
+// - /panel/*: direktor va rahbar. Panel, obuna, katta ekran, e'lonlar va sozlamalar faqat direktorga.
 // - /ish/*: xodim. Mehmon faqat o'z kuni va o'z vazifasini ko'radi.
 export default function App() {
   return (
@@ -76,6 +78,8 @@ export default function App() {
           <Route index element={only(['direktor'], <DirectorPanel />)} />
           <Route path="obuna" element={only(['direktor'], <Subscription />)} />
           <Route path="katta-ekran" element={only(['direktor'], <BigScreen />)} />
+          <Route path="elonlar" element={only(['direktor'], <CompanyNews />)} />
+          <Route path="sozlamalar" element={only(['direktor'], <CompanySettings />)} />
           <Route path="doska" element={<TasksBoard />} />
           <Route path="doska/royxat" element={<TasksList />} />
           <Route path="vazifa/:id" element={<TaskDetail />} />

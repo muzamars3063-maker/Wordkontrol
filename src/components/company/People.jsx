@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ClipboardPlus, Trash2, UserPlus } from 'lucide-react';
 import EmailField from '../EmailField.jsx';
+import PanelStats from '../panel.jsx';
+import { DIRECTOR_EXTRAS } from './extras.js';
 import Approvals from '../tasks/Approvals.jsx';
 import TaskFormModal from '../tasks/TaskFormModal.jsx';
-import { Button, Card, EmptyState, Field, IconButton, Modal, SelectField } from '../ui.jsx';
+import { Button, Card, EmptyState, Field, IconButton, Modal, SelectField, buttonClass } from '../ui.jsx';
 import FinishedVideos from '../../pages/time/FinishedVideos.jsx';
 import { ROLE_LABELS, useAuth } from '../../lib/auth.jsx';
 import { initials } from '../../lib/data.js';
@@ -141,6 +144,15 @@ export default function People() {
         {people.length ? addButton : null}
       </div>
 
+      {/* Telefonda pastki menyuga sig'maydigan bo'limlar */}
+      <nav aria-label="Qo'shimcha bo'limlar" className="flex flex-wrap gap-2 md:hidden">
+        {DIRECTOR_EXTRAS.map(({ to, label, icon: Icon }) => (
+          <Link key={to} to={to} className={buttonClass('outline')}>
+            <Icon size={16} aria-hidden="true" /> {label}
+          </Link>
+        ))}
+      </nav>
+
       {message ? (
         <p
           role={message.bad ? 'alert' : 'status'}
@@ -150,6 +162,7 @@ export default function People() {
         </p>
       ) : null}
 
+      {people.length ? <PanelStats user={user} users={users} tasks={tasks} /> : null}
       <Approvals tasks={named} user={user} onMessage={setMessage} />
       {people.length ? <FinishedVideos user={user} users={users} /> : null}
 

@@ -1,4 +1,4 @@
-// Direktor paneli. Jamoani boshqarish tayyor, statistika qismini Ismatilla shu sahifaga qo'shadi.
+// Direktor paneli: jamoa (People) va Ismatillaning ko'rsatkichlari (components/panel.jsx).
 import People from '../../components/company/People.jsx';
 
 export default function DirectorPanel() {

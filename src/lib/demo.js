@@ -74,6 +74,7 @@ function buildDemoData() {
     workSessions: [],
     goals: [],
     announcements: [],
+    companyNews: [],
     journals: [],
     pointHistory: [],
     thanks: [],

@@ -135,7 +135,8 @@ service cloud.firestore {
       // Tarif, o'rin va muddatni faqat admin o'zgartiradi.
       allow update: if isAdmin()
         || (isDirector(companyId)
-            && changed().hasOnly(['name', 'industry', 'directorName'])
+            && changed().hasOnly(['name', 'industry', 'directorName', 'workStart'])
+            && request.resource.data.get('workStart', '').matches('^([0-9]{2}:[0-9]{2})?$')
             && text(request.resource.data.name, 100))
         || (signedIn()
             && changed().hasOnly(['memberCount', 'lastMemberUid'])
@@ -403,6 +404,17 @@ service cloud.firestore {
         && text(request.resource.data.detail, 1000)
         && (isAdmin() || inCompany(request.resource.data.companyId));
       allow update, delete: if false;
+    }
+
+    // ---------- Direktorning jamoaga e'loni ----------
+    match /companyNews/{id} {
+      allow read: if isAdmin() || inCompany(resource.data.companyId);
+      allow create: if isDirector(request.resource.data.companyId)
+        && request.resource.data.keys().hasOnly(['companyId', 'text', 'visibleUntil', 'createdBy', 'createdAt'])
+        && text(request.resource.data.text, 300)
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin() || isDirector(resource.data.companyId);
     }
 
     // ---------- Umumiy: hamma o'qiydi, faqat admin yozadi ----------

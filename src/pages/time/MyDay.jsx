@@ -1,6 +1,7 @@
 import { useEffect, useState, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Modal } from '../../components/ui.jsx';
+import News from '../../components/company/News.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import TaskSheet, { workStatus } from '../../components/tasks/TaskSheet.jsx';
 import { subscribeTasks } from '../../lib/tasks.js';
@@ -110,6 +111,7 @@ export default function MyDay() {
             <h1 className="text-3xl font-bold tracking-tight sm:text-[40px]">Mening kunim</h1>
             <time className="text-[var(--muted)]">{today}</time>
           </div>
+          <News companyId={user.companyId} />
         </>
       )}
       <section

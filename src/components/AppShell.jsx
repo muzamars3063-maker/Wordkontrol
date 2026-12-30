@@ -104,6 +104,7 @@ function Notifications() {
 
 // groups: [{ title, items: [{ to, label, icon, end?, short? }] }]
 // search: { placeholder, onSearch }. notifications: jurnalni o'qiy oladigan rollar uchun.
+// sideOnly: band telefondagi pastki menyuda chiqmaydi.
 // bottomNav: telefonda menyu pastda turadi (6 tagacha band).
 export default function AppShell({ groups, tag, search, notifications = false, bottomNav = false }) {
   const { user, logout } = useAuth();
@@ -111,7 +112,7 @@ export default function AppShell({ groups, tag, search, notifications = false, b
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawer, setDrawer] = useState(false);
-  const items = groups.flatMap((group) => group.items);
+  const items = groups.flatMap((group) => group.items).filter((item) => !item.sideOnly);
   const showBottom = bottomNav && items.length > 1;
 
   useEffect(() => setDrawer(false), [location.pathname]);
