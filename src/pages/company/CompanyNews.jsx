@@ -1,8 +1,8 @@
-// Ismatilla: direktor e'lonlari va o'zgarmas jurnal.
+// Ismatilla: e'lonlar va o'zgarmas jurnal.
+// Direktor o'z jamoasiga yozadi. Admin hammaga (announcements) yoki bitta kompaniyaga (companyNews) yozadi.
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { useNews } from '../../components/company/News.jsx';
-import { Badge, Button, Card, Field, IconButton, Pagination } from '../../components/ui.jsx';
+import { Badge, Button, Card, Field, IconButton, Pagination, SearchField, SelectField } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { formatDate, formatDateTime, isAnnouncementVisible } from '../../lib/data.js';
 import { addDocItem, logJournal, removeDocItem, useCollection } from '../../lib/store.js';
@@ -11,14 +11,24 @@ const PAGE_SIZE = 10;
 
 export default function CompanyNews() {
   const { user } = useAuth();
-  const { all, error: newsError } = useNews(user.companyId);
-  const { items, error: journalError } = useCollection('journals', (item) => item.companyId === user.companyId);
+  const admin = user.role === 'admin';
+  const mine = (item) => admin || item.companyId === user.companyId;
+  const { items: own, error: newsError } = useCollection('companyNews', mine);
+  const { items: common } = useCollection('announcements', () => admin);
+  const { items, error: journalError } = useCollection('journals', mine);
+  const { items: companies } = useCollection('companies');
+  const [target, setTarget] = useState('');
+  const [search, setSearch] = useState('');
   const [text, setText] = useState('');
   const [until, setUntil] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [page, setPage] = useState(1);
-  const journal = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const newest = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  const all = [...own.map((item) => ({ ...item, from: 'companyNews' })), ...common.map((item) => ({ ...item, from: 'announcements' }))].sort(newest);
+  const companyName = (id) => companies.find((item) => item.id === id)?.name ?? (id ? "O'chirilgan kompaniya" : 'Hammaga');
+  const query = search.trim().toLowerCase();
+  const journal = items.filter((item) => `${item.actorName} ${item.detail}`.toLowerCase().includes(query)).sort(newest);
   const pages = Math.max(1, Math.ceil(journal.length / PAGE_SIZE));
   const current = Math.min(page, pages);
 
@@ -44,23 +54,24 @@ export default function CompanyNews() {
       return;
     }
     run(async () => {
-      await addDocItem('companyNews', {
-        companyId: user.companyId,
+      const companyId = admin ? target || null : user.companyId;
+      await addDocItem(companyId ? 'companyNews' : 'announcements', {
+        companyId,
         text: clean,
         visibleUntil: until || null,
         createdBy: user.uid,
         createdAt: new Date().toISOString(),
       });
-      await logJournal(user, 'news_created', `E'lon yozdi: "${clean}"`, user.companyId);
+      await logJournal(user, 'news_created', `E'lon yozdi: "${clean}"`, companyId);
       setText('');
       setUntil('');
-    }, "E'lon chiqdi. Xodimlar uni “Mening kunim”da va katta ekranda ko'radi.");
+    }, "E'lon chiqdi. Jamoa uni bosh sahifasida va katta ekranda ko'radi.");
   }
 
   const remove = (item) =>
     run(async () => {
-      await removeDocItem('companyNews', item.id);
-      await logJournal(user, 'news_deleted', `E'lonni o'chirdi: "${item.text}"`, user.companyId);
+      await removeDocItem(item.from, item.id);
+      await logJournal(user, 'news_deleted', `E'lonni o'chirdi: "${item.text}"`, item.companyId ?? null);
     }, "E'lon o'chirildi.");
 
   return (
@@ -85,6 +96,15 @@ export default function CompanyNews() {
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
+            {admin ? (
+              <SelectField
+                id="news-target"
+                label="Kimga"
+                value={target}
+                onChange={(event) => setTarget(event.target.value)}
+                options={[{ value: '', label: 'Hamma kompaniyalar' }, ...companies.map((item) => ({ value: item.id, label: item.name }))]}
+              />
+            ) : null}
             <Field
               id="news-until"
               label="Qaysi kungacha ko'rinadi"
@@ -110,11 +130,12 @@ export default function CompanyNews() {
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-sm">{item.text}</p>
                     <p className="mt-1 text-xs text-[var(--muted)]">
+                      {admin ? `${companyName(item.companyId)} · ` : ''}
                       {formatDate(item.createdAt)}
                       {item.visibleUntil ? `, ${formatDate(item.visibleUntil)} gacha` : ''}
                     </p>
                   </div>
-                  {isAnnouncementVisible(item, user.companyId) ? null : <Badge>Muddati tugagan</Badge>}
+                  {isAnnouncementVisible(item, item.companyId) ? null : <Badge>Muddati tugagan</Badge>}
                   <IconButton label="E'lonni o'chirish" icon={Trash2} disabled={busy} onClick={() => remove(item)} />
                 </li>
               ))}
@@ -124,10 +145,19 @@ export default function CompanyNews() {
       </div>
       <Card title="Jurnal">
         <p className="-mt-2 mb-4 text-sm text-[var(--muted)]">Kim, qachon, nima qildi. Yozuvlarni hech kim o'zgartira olmaydi.</p>
+        <SearchField
+          label="Ism yoki amal"
+          className="mb-4 max-w-sm"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+        />
         {journalError ? (
           <p role="alert" className="text-sm">Jurnalni yuklab bo'lmadi. Sahifani yangilang.</p>
         ) : journal.length === 0 ? (
-          <p className="text-sm text-[var(--muted)]">Hali yozuv yo'q.</p>
+          <p className="text-sm text-[var(--muted)]">{query ? 'Yozuv topilmadi.' : "Hali yozuv yo'q."}</p>
         ) : (
           <ul>
             {journal.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((item) => (
@@ -135,7 +165,10 @@ export default function CompanyNews() {
                 <span className="min-w-0 break-words">
                   <b className="font-semibold">{item.actorName}</b>: {item.detail}
                 </span>
-                <span className="text-xs text-[var(--muted)]">{formatDateTime(item.createdAt)}</span>
+                <span className="text-xs text-[var(--muted)]">
+                  {admin && item.companyId ? `${companyName(item.companyId)} · ` : ''}
+                  {formatDateTime(item.createdAt)}
+                </span>
               </li>
             ))}
           </ul>

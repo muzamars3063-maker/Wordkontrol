@@ -406,10 +406,10 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ---------- Direktorning jamoaga e'loni ----------
+    // ---------- Jamoaga e'lon: direktor o'ziga, admin istalgan kompaniyaga ----------
     match /companyNews/{id} {
       allow read: if isAdmin() || inCompany(resource.data.companyId);
-      allow create: if isDirector(request.resource.data.companyId)
+      allow create: if (isAdmin() || isDirector(request.resource.data.companyId))
         && request.resource.data.keys().hasOnly(['companyId', 'text', 'visibleUntil', 'createdBy', 'createdAt'])
         && text(request.resource.data.text, 300)
         && request.resource.data.createdBy == request.auth.uid;

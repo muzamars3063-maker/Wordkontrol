@@ -22,6 +22,9 @@ export const STATUS_STYLES = {
   cancelled: 'bg-[var(--panel-soft)] text-[var(--faint)]',
 };
 
+// Badge ranglari
+export const STATUS_TONES = { new: 'neutral', work: 'accent', check: 'neutral', done: 'ok', back: 'danger', cancelled: 'neutral' };
+
 export const STATUS_BARS = {
   new: 'bg-[var(--muted)]',
   work: 'bg-[var(--accent)]',

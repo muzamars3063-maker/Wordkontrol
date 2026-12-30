@@ -20,7 +20,7 @@ export default function BigScreen() {
   const { items: users } = useCollection('users', mine);
   const { items: tasks } = useCollection('tasks', mine);
   const stats = useTeamStats(user.companyId, users, tasks);
-  const { visible } = useNews(user.companyId);
+  const visible = useNews(user.companyId);
   const [now, setNow] = useState(() => new Date());
   const [full, setFull] = useState(false);
   const screen = useRef(null);

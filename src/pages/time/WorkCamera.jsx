@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { WORKER_ROLES } from '../../lib/roles.js';
-import { CAMERA_ERRORS, VIDEO_MIN_BYTES, VIDEO_TYPES, dropOldDemoClips, saveClip } from '../../lib/startVideo.js';
+import { VIDEO_MIN_BYTES, VIDEO_TYPES, cameraError, dropOldDemoClips, openCamera, saveClip } from '../../lib/startVideo.js';
 import { useCollection } from '../../lib/store.js';
 import { MAX_SHIFT } from './time.js';
 
@@ -85,8 +85,10 @@ function Recorder({ user }) {
       const current = new MediaRecorder(camera, { mimeType, videoBitsPerSecond: 60000 });
       recorder = current;
       current.ondataavailable = (event) => {
-        if (event.data.size) parts.push(event.data);
-        if (event.data.size > 200) heard = performance.now();
+        if (event.data.size) {
+          parts.push(event.data);
+          heard = performance.now();
+        }
         size += event.data.size;
         if (current.state === 'recording' && (Date.now() - start >= CLIP_MS || size >= CLIP_BYTES)) current.stop();
       };
@@ -125,10 +127,7 @@ function Recorder({ user }) {
         return;
       }
       try {
-        camera = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 10 }, facingMode: 'user' },
-          audio: false,
-        });
+        camera = await openCamera({ width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 10 }, facingMode: 'user' });
         if (!active) {
           camera.getTracks().forEach((track) => track.stop());
           return;
@@ -139,7 +138,7 @@ function Recorder({ user }) {
         recordClip();
         setStream(camera);
       } catch (reason) {
-        const text = CAMERA_ERRORS[reason?.name] ?? "Kamera ochilmadi. Qayta urinib ko'ring.";
+        const text = cameraError(reason);
         if (reason?.name === 'NotAllowedError') fail(text);
         else lost(text);
       }

@@ -2,15 +2,16 @@ import { Megaphone } from 'lucide-react';
 import { isAnnouncementVisible } from '../../lib/data.js';
 import { useCollection } from '../../lib/store.js';
 
+// Hozir ko'rinadigan e'lonlar: direktorniki (companyNews) va adminning hammaga e'loni (announcements).
 export function useNews(companyId) {
-  const { items, error } = useCollection('companyNews', (item) => item.companyId === companyId);
-  const sorted = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  return { all: sorted, visible: sorted.filter((item) => isAnnouncementVisible(item, companyId)), error };
+  const { items: own } = useCollection('companyNews', (item) => item.companyId === companyId);
+  const { items: common } = useCollection('announcements');
+  return [...own, ...common].filter((item) => isAnnouncementVisible(item, companyId)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
-// Direktor e'loni xodimning "Mening kunim" sahifasida.
+// Xodimda "Mening kunim", rahbarda doska, direktorda panel tepasida.
 export default function News({ companyId }) {
-  const { visible } = useNews(companyId);
+  const visible = useNews(companyId);
   if (!visible.length) return null;
   return (
     <ul aria-label="E'lonlar" className="space-y-2">

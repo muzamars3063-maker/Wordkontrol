@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardPlus, Trash2, UserPlus } from 'lucide-react';
 import EmailField from '../EmailField.jsx';
+import News from './News.jsx';
 import PanelStats from '../panel.jsx';
 import { DIRECTOR_EXTRAS } from './extras.js';
 import Approvals from '../tasks/Approvals.jsx';
@@ -144,6 +145,7 @@ export default function People() {
         {people.length ? addButton : null}
       </div>
 
+      <News companyId={user.companyId} />
       {/* Telefonda pastki menyuga sig'maydigan bo'limlar */}
       <nav aria-label="Qo'shimcha bo'limlar" className="flex flex-wrap gap-2 md:hidden">
         {DIRECTOR_EXTRAS.map(({ to, label, icon: Icon }) => (

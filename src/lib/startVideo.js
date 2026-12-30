@@ -8,14 +8,44 @@ import { createMany, getDocItem, listDocs, newId } from './store.js';
 export const VIDEO_SECONDS = 5;
 // Firestore hujjati 1 MB dan oshmaydi.
 export const VIDEO_MAX_CHARS = 900000;
-// Kamera kadr bermay qolsa, faylda faqat bosh qism (100 baytcha) bo'ladi va u ochilmaydi.
-export const VIDEO_MIN_BYTES = 2000;
+// Kamera kadr bermay qolsa, faylda faqat bosh qism (110 baytcha) bo'ladi va u ochilmaydi.
+// Qorong'i yoki qimirlamagan tasvir ham juda kichik chiqadi, shuning uchun chegara past.
+export const VIDEO_MIN_BYTES = 400;
 export const VIDEO_TYPES = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
-export const CAMERA_ERRORS = {
+const CAMERA_ERRORS = {
   NotAllowedError: 'Kameraga ruxsat berilmagan. Brauzer manzil qatoridagi kamera belgisidan ruxsat bering va qayta urining.',
   NotFoundError: 'Kamera topilmadi. Kamerani ulang va qayta urining.',
   NotReadableError: 'Kamera boshqa dasturda band. Uni yoping va qayta urining.',
 };
+
+// Xato nomi ham yoziladi: muammoni shu bo'yicha topish mumkin.
+export function cameraError(reason) {
+  if (reason?.name === 'NotAllowedError' && /system/i.test(reason.message)) {
+    return "Windows kamerani brauzerga yopib qo'ygan. Sozlamalar → Maxfiylik → Kamera bo'limida ruxsat bering.";
+  }
+  return CAMERA_ERRORS[reason?.name] ?? `Kamera ochilmadi (${reason?.name ?? "noma'lum xato"}). Qayta urinib ko'ring.`;
+}
+
+// Ba'zi kameralar so'ralgan o'lchamni ko'tarmaydi: unda kameraning o'z sozlamasi bilan ochiladi.
+export async function openCamera(video) {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video, audio: false });
+  } catch (reason) {
+    if (reason?.name === 'NotAllowedError' || reason?.name === 'NotFoundError') throw reason;
+    return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  }
+}
+
+// Qopqog'i yopiq kamera butunlay qora tasvir beradi.
+export function isBlack(video) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 24;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(video, 0, 0, 32, 24);
+  return context.getImageData(0, 0, 32, 24).data.every((value, index) => index % 4 === 3 || value < 20);
+}
+
 const STORE = 'startVideos';
 // Demo'da ish videolari shuncha kun saqlanadi, aks holda disk to'lib ketadi.
 const KEEP_DAYS = 7;

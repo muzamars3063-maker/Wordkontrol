@@ -13,7 +13,7 @@ Loyiha avvalgi Wordkontrol matn tekshiruvchi ilovasi o'rniga qo'yildi (Git tarix
 - Parolni tiklash: emailga havola yuborish
 - Rollar va himoya: har rol faqat o'z sahifasini ko'radi (admin, direktor, rahbar, xodim, mehmon)
 - Qorong'i dizayn tizimi: `/dizayn`
-- Boshqa a'zolar uchun bo'sh JSX fayllar ulangan (Mubinaning qismi tayyor)
+- Hamma a'zolarning sahifalari ulangan va ishlaydi
 - Firebase xavfsizlik qoidalari (`firestore.rules`): ruxsatsiz yozish yopilgan
 - Admin panel karkasi: 8 bo'limli menyu
 - Admin "Umumiy holat": kompaniyalar, odamlar, vazifalar soni va oylik tushum

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Button, Modal } from '../ui.jsx';
+import { Link } from 'react-router-dom';
+import { Button, Modal, buttonClass } from '../ui.jsx';
 import { taskActions } from '../../lib/points.js';
-import { ROLE_LABELS } from '../../lib/roles.js';
+import { ROLE_LABELS, isManager } from '../../lib/roles.js';
 import { STATUS_LABELS, formatDueDate, moveTask } from '../../lib/tasks.js';
 
 const FIELD =
@@ -99,6 +100,11 @@ export default function TaskSheet({ task, user, startRejecting = false, onClose,
       ) : null}
 
       <div className="mt-5 flex flex-wrap justify-end gap-2">
+        {user.role === 'admin' ? null : (
+          <Link to={`${isManager(user) ? '/panel' : '/ish'}/vazifa/${task.id}`} className={buttonClass('ghost', 'mr-auto')}>
+            To'liq ochish
+          </Link>
+        )}
         {canFinish ? (
           <Button disabled={busy} onClick={finish}>
             Tugatish

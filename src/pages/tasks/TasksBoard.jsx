@@ -1,3 +1,4 @@
+import News from '../../components/company/News.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTaskMove } from '../../components/tasks/useTaskMove.jsx';
@@ -330,6 +331,11 @@ export default function TasksBoard() {
 
   return (
     <>
+      {user.role === 'rahbar' ? (
+        <div className="mb-6 empty:hidden">
+          <News companyId={user.companyId} />
+        </div>
+      ) : null}
       {/* Sarlavha qatori */}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>

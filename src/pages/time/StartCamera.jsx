@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '../../components/ui.jsx';
-import { CAMERA_ERRORS, VIDEO_MAX_CHARS, VIDEO_MIN_BYTES, VIDEO_SECONDS, VIDEO_TYPES, toDataUrl } from '../../lib/startVideo.js';
+import { VIDEO_MAX_CHARS, VIDEO_MIN_BYTES, VIDEO_SECONDS, VIDEO_TYPES, cameraError, isBlack, openCamera, toDataUrl } from '../../lib/startVideo.js';
 
 // Kamerani ochadi, qisqa video yozadi va onReady(video) ni chaqiradi. Taymer shundan keyin boshlanadi.
 export default function StartCamera({ onReady, onClose }) {
@@ -8,6 +8,7 @@ export default function StartCamera({ onReady, onClose }) {
   const [stage, setStage] = useState('opening');
   const [left, setLeft] = useState(VIDEO_SECONDS);
   const [error, setError] = useState('');
+  const [slow, setSlow] = useState(false);
   const preview = useRef(null);
   const retries = useRef(0);
   const ready = useRef(onReady);
@@ -18,7 +19,10 @@ export default function StartCamera({ onReady, onClose }) {
     let stream = null;
     let timer = null;
     let later = null;
+    // Brauzer ruxsat so'rovini ko'rsatmay qo'yishi mumkin: odam nima qilishni bilsin.
+    const hint = setTimeout(() => setSlow(true), 6000);
     const release = () => {
+      clearTimeout(hint);
       clearInterval(timer);
       stream?.getTracks().forEach((track) => track.stop());
     };
@@ -43,6 +47,7 @@ export default function StartCamera({ onReady, onClose }) {
 
     async function run() {
       setError('');
+      setSlow(false);
       setStage('opening');
       setLeft(VIDEO_SECONDS);
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -50,10 +55,8 @@ export default function StartCamera({ onReady, onClose }) {
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 480 }, height: { ideal: 360 }, facingMode: 'user' },
-          audio: false,
-        });
+        stream = await openCamera({ width: { ideal: 480 }, height: { ideal: 360 }, facingMode: 'user' });
+        clearTimeout(hint);
         if (!active) {
           release();
           return;
@@ -70,10 +73,11 @@ export default function StartCamera({ onReady, onClose }) {
         recorder.ondataavailable = (event) => {
           if (!event.data.size) return;
           parts.push(event.data);
-          if (event.data.size > 200) heard = performance.now();
+          heard = performance.now();
         };
+        let refused = false;
         recorder.onstop = async () => {
-          if (!active) return;
+          if (!active || refused) return;
           const blob = new Blob(parts, { type: recorder.mimeType });
           if (!finished || blob.size < VIDEO_MIN_BYTES) {
             lost("Kamera uzilib qoldi. Qayta urinib ko'ring.");
@@ -105,11 +109,16 @@ export default function StartCamera({ onReady, onClose }) {
           }
           if (Date.now() < until) return;
           clearInterval(timer);
+          if (isBlack(preview.current)) {
+            refused = true;
+            fail("Kamera qora ko'rsatyapti. Kamera qopqog'ini oching yoki klaviaturadagi kamera tugmasini bosing, keyin qayta urining.");
+            return;
+          }
           finished = true;
           recorder.stop();
         }, 200);
       } catch (reason) {
-        const text = CAMERA_ERRORS[reason?.name] ?? "Kamera ochilmadi. Qayta urinib ko'ring.";
+        const text = cameraError(reason);
         if (reason?.name === 'NotAllowedError') fail(text);
         else lost(text);
       }
@@ -139,7 +148,7 @@ export default function StartCamera({ onReady, onClose }) {
         </p>
       ) : (
         <p role="status" className="mt-4 text-sm">
-          {stage === 'opening' ? 'Kamera ochilmoqda. Ruxsat so‘ralsa, ruxsat bering.' : stage === 'saving' ? 'Saqlanmoqda…' : 'Kameraga qarab turing. Video tugashi bilan taymer boshlanadi.'}
+          {stage === 'opening' ? (slow ? 'Kamera hali ochilmadi. Manzil qatoridagi kamera yoki qulf belgisini bosib, ruxsat bering. Kamera Zoom yoki Telegramda ochiq bo‘lsa, yoping.' : 'Kamera ochilmoqda. Ruxsat so‘ralsa, ruxsat bering.') : stage === 'saving' ? 'Saqlanmoqda…' : 'Kameraga qarab turing. Video tugashi bilan taymer boshlanadi.'}
         </p>
       )}
       <p className="mt-2 text-xs text-[var(--muted)]">
