@@ -143,7 +143,7 @@ export default function StartCamera({ onReady, onClose }) {
         </p>
       )}
       <p className="mt-2 text-xs text-[var(--muted)]">
-        Kamera ish yakunlanguncha yozib turadi, tanaffusda o'chadi. Ovoz yozilmaydi. Videoni direktor, rahbar va admin ko'ra oladi.
+        Kamera ish yakunlanguncha yozib turadi, tanaffusda o'chadi. Ovoz yozilmaydi. Ish tugagach videoni direktor, rahbar va admin ko'radi.
       </p>
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="outline" onClick={onClose}>

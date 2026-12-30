@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Card, Pagination } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { useCollection } from '../../lib/store.js';
-import { dateKey, duration, goal, phase, totals } from './time.js';
+import { dateKey, duration, goal, hasReadyVideo, phase, totals } from './time.js';
 import StartVideos from './StartVideos.jsx';
 import { useTime } from './useTime.js';
 
@@ -65,7 +65,7 @@ export default function AdminTime() {
       name,
       mode,
       work,
-      videos: sessions.filter((item) => item.video && dateKey(new Date(item.start)) === date),
+      videos: sessions.filter((item) => hasReadyVideo(item, now) && dateKey(new Date(item.start)) === date),
       cells: [
         name || '—',
         companyNames.get(company) ?? '—',
@@ -166,6 +166,9 @@ export default function AdminTime() {
                 <span className={i !== 5 ? '' : r.mode === 'running' ? 'text-[var(--ok)]' : r.mode === 'expired' ? 'text-[var(--danger)]' : ''}>
                   {value}
                 </span>
+                {i === 0 && (r.mode === 'running' || r.mode === 'paused') && (
+                  <small className="mt-1 block text-[var(--muted)]">Hozirgi video ish tugagach chiqadi</small>
+                )}
                 {i === 0 && r.videos.length > 0 && (
                   <button type="button" className="mt-1 block text-sm underline underline-offset-4 hover:text-[var(--muted)]" onClick={() => setWatching(r)}>
                     Videoni ko'rish{r.videos.length > 1 ? ` (${r.videos.length})` : ''}

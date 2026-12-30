@@ -4,6 +4,7 @@ import EmailField from '../EmailField.jsx';
 import Approvals from '../tasks/Approvals.jsx';
 import TaskFormModal from '../tasks/TaskFormModal.jsx';
 import { Button, Card, EmptyState, Field, IconButton, Modal, SelectField } from '../ui.jsx';
+import FinishedVideos from '../../pages/time/FinishedVideos.jsx';
 import { ROLE_LABELS, useAuth } from '../../lib/auth.jsx';
 import { initials } from '../../lib/data.js';
 import { cleanEmail, emailProblem } from '../../lib/email.js';
@@ -150,6 +151,7 @@ export default function People() {
       ) : null}
 
       <Approvals tasks={named} user={user} onMessage={setMessage} />
+      {people.length ? <FinishedVideos user={user} users={users} /> : null}
 
       {loading || loadError ? (
         <p>{loadError ? "Jamoani yuklab bo'lmadi. Sahifani yangilang." : 'Yuklanmoqda…'}</p>

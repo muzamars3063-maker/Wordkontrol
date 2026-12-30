@@ -22,6 +22,11 @@ export function endOf(session, now) {
   return session.end ?? Math.min(now, session.start + MAX_SHIFT);
 }
 
+// Video direktorga ish tugagach ko'rinadi (yakunlash unutilgan bo'lsa, 12 soatdan keyin).
+export function hasReadyVideo(session, now) {
+  return Boolean(session.video) && (Boolean(session.end) || now - session.start > MAX_SHIFT);
+}
+
 export function phase(sessions, now = Date.now()) {
   const last = sessions.at(-1);
   if (!last || last.end) return 'idle';
